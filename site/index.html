@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relando — Desire the state.</title>
+  <meta name="description" content="Relando is a desired-state update protocol and fleet control plane for heterogeneous hosts.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="wordmark" href="/">relando</a>
+    <nav>
+      <a href="https://github.com/fatterdev/relando/tree/main/docs/public">Docs</a>
+      <a href="https://marketplace.relando.fatter.dev">Marketplace</a>
+      <a href="https://github.com/fatterdev/relando">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow">Desired-state updates</p>
+      <h1>Desire the state.</h1>
+      <p class="lede">A desired-state update protocol and fleet control plane for heterogeneous hosts.</p>
+      <p class="body">Catalog entries and releases become per-host plans. Agents observe, obtain a plan, execute it locally with fail-closed verification, and report back. The Portal shows fleet state, diagnosis, collection, and operator control.</p>
+      <div class="actions">
+        <a class="button primary" href="https://github.com/fatterdev/relando/tree/main/docs/public">Read the docs</a>
+        <a class="button" href="https://github.com/fatterdev/relando/releases">Releases</a>
+        <a class="button" href="https://marketplace.relando.fatter.dev">Marketplace</a>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <h2>Catalog and releases</h2>
+        <p>One product catalog with <code>CatalogEntry</code> revisions and release campaigns. Predicates and supply locks decide what each host can run.</p>
+      </article>
+      <article class="card">
+        <h2>Per-host plans</h2>
+        <p>The Engine resolves the catalog, supply and fleet policy into a deterministic plan with a digest. Strict P14 confirmation binds operator approval to that digest.</p>
+      </article>
+      <article class="card">
+        <h2>Local execution</h2>
+        <p>The Agent owns its SQLite journal, verifies artifacts and signatures locally, and never applies a plan the Engine did not produce.</p>
+      </article>
+    </section>
+
+    <section class="split">
+      <div>
+        <h2>What is in the box</h2>
+        <ul class="list">
+          <li><strong>Engine</strong> — catalog, releases, plans, supply locks, admission, audit, fleet API.</li>
+          <li><strong>Portal</strong> — fleet reporting and control, Diagnosis, Publish, Gallery, Ops, Settings.</li>
+          <li><strong>Agent</strong> — observe, plan, confirm, execute, report; local state in SQLite.</li>
+          <li><strong>Extension packs</strong> — executors, ops, handlers and probes, content-addressed and signed.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>Supply-chain trust</h2>
+        <p>Packs, vocabulary documents and the Agent self-update are Ed25519-signed with the same trust store. Windows binaries are Authenticode-signed.</p>
+        <p class="note">Free code signing provided by <a href="https://about.signpath.io">SignPath.io</a>, certificate by <a href="https://signpath.org">SignPath Foundation</a>.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>Relando · <a href="https://github.com/fatterdev/relando/blob/main/LICENSE">License</a> · <a href="https://github.com/fatterdev/relando/blob/main/CODE_SIGNING.md">Code signing</a></span>
+    <span>Desire the state.</span>
+  </footer>
+</body>
+</html>

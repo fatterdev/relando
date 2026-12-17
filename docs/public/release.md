@@ -80,7 +80,7 @@ supported deployment.
 ## Marketplace site
 
 `marketplace/` is a static catalog of the signed reference extension packs and
-the release assets, published on GitHub Pages. CI regenerates
+the release assets, published on Cloudflare Pages at `marketplace.relando.fatter.dev`. CI regenerates
 `marketplace/public/catalog.json` from
 `marketplace/packs/**/manifest.json` + `signature.json` with
 `marketplace/gen`, fails closed on an invalid signature, schema or digest,

@@ -1,0 +1,150 @@
+:root {
+  color-scheme: dark;
+  --bg: #07090d;
+  --panel: #0c1118;
+  --panel-2: #101823;
+  --text: #e8eef7;
+  --muted: #9fb0c6;
+  --line: #1d2a3a;
+  --accent: #45e0ff;
+  --accent-soft: rgba(69, 224, 255, 0.12);
+  --danger: #ff8a7a;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(900px 420px at 18% -10%, rgba(69, 224, 255, 0.10), transparent 60%),
+    radial-gradient(700px 380px at 90% 0%, rgba(69, 224, 255, 0.06), transparent 55%),
+    var(--bg);
+  color: var(--text);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.site-header, main, .site-footer {
+  width: min(1080px, calc(100% - 3rem));
+  margin: 0 auto;
+}
+
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.5rem 0 0.5rem;
+}
+
+.wordmark {
+  color: var(--text);
+  font-weight: 800;
+  font-size: 1.15rem;
+  letter-spacing: 0.16em;
+  text-transform: lowercase;
+}
+.wordmark:hover { text-decoration: none; color: var(--accent); }
+
+.site-header nav { display: flex; flex-wrap: wrap; gap: 1.25rem; }
+.site-header nav a { color: var(--muted); font-size: 0.92rem; }
+.site-header nav a:hover { color: var(--text); text-decoration: none; }
+
+.hero { padding: 5.5rem 0 3.5rem; max-width: 760px; }
+.eyebrow {
+  margin: 0 0 0.9rem;
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+h1 {
+  margin: 0;
+  font-size: clamp(3rem, 9vw, 5.6rem);
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  font-weight: 800;
+}
+.lede { margin: 1.4rem 0 0.6rem; color: var(--muted); font-size: clamp(1.1rem, 2.2vw, 1.35rem); }
+.body { margin: 0.8rem 0 0; color: #c2cede; max-width: 680px; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  padding: 0.72rem 1.05rem;
+  border-radius: 0.55rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.button:hover { text-decoration: none; border-color: #2c4058; background: var(--panel-2); }
+.button.primary { background: var(--accent); border-color: var(--accent); color: #041018; }
+.button.primary:hover { background: #7eeaff; border-color: #7eeaff; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+  padding: 2rem 0 1rem;
+}
+.card {
+  background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent), var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  padding: 1.35rem 1.3rem;
+}
+.card h2 { margin: 0 0 0.6rem; font-size: 1.02rem; letter-spacing: -0.01em; }
+.card p { margin: 0; color: var(--muted); font-size: 0.94rem; }
+
+.split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 2.5rem;
+  padding: 3.5rem 0;
+  border-top: 1px solid var(--line);
+  margin-top: 2rem;
+}
+.split h2 { margin: 0 0 0.9rem; font-size: 1.25rem; letter-spacing: -0.02em; }
+.split p { color: var(--muted); }
+.list { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.7rem; }
+.list li { color: var(--muted); font-size: 0.94rem; }
+.list strong { color: var(--text); font-weight: 600; }
+.note { font-size: 0.86rem; color: #7f91a8; }
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.86em;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 0.1rem 0.3rem;
+  border-radius: 0.3rem;
+}
+
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  border-top: 1px solid var(--line);
+  padding: 1.6rem 0 2.5rem;
+  margin-top: 3rem;
+  color: #6d7d92;
+  font-size: 0.82rem;
+}
+.site-footer a { color: #8fa3ba; }
+
+@media (max-width: 640px) {
+  .site-header { align-items: flex-start; flex-direction: column; }
+  .hero { padding-top: 3.5rem; }
+}

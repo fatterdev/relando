@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "packs": [
+    {
+      "id": "ext.demo.command",
+      "rev": 1,
+      "summary": "Allowlisted fixed-argv command probe.",
+      "capabilities": [
+        "tool_run"
+      ],
+      "risk": "high",
+      "status": "reference"
+    },
+    {
+      "id": "ext.demo.fs",
+      "rev": 1,
+      "summary": "Filesystem handlers for read-only probes and scoped writes.",
+      "capabilities": [
+        "fs_read",
+        "fs_write_scoped"
+      ],
+      "risk": "medium",
+      "status": "reference"
+    },
+    {
+      "id": "ext.demo.http",
+      "rev": 1,
+      "summary": "HTTP probes and egress handlers.",
+      "capabilities": [
+        "net_http"
+      ],
+      "risk": "high",
+      "status": "reference"
+    },
+    {
+      "id": "ext.demo.probes",
+      "rev": 1,
+      "summary": "Read-only file, registry and WMI probes for the collection phase.",
+      "capabilities": [
+        "fs_read",
+        "os_read"
+      ],
+      "risk": "low",
+      "status": "reference"
+    },
+    {
+      "id": "ext.demo.sqlserver",
+      "rev": 1,
+      "summary": "SQL Server version probe for the collection phase.",
+      "capabilities": [
+        "store_read"
+      ],
+      "risk": "medium",
+      "status": "reference"
+    },
+    {
+      "id": "ext.demo.store",
+      "rev": 1,
+      "summary": "Database probes and store exec handlers for PostgreSQL, MySQL, SQL Server and SQLite.",
+      "capabilities": [
+        "store_exec",
+        "store_read"
+      ],
+      "risk": "high",
+      "status": "reference"
+    }
+  ]
+}
