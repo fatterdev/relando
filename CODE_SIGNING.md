@@ -2,13 +2,16 @@
 
 **Project:** Relando — <https://github.com/fatterdev/relando>
 
-**Free code signing provided by [SignPath.io](https://about.signpath.io),
-certificate by [SignPath Foundation](https://signpath.org).**
+Relando signs its Windows binaries with Authenticode when a code-signing
+certificate is available. The release manifest (`relando-agent-release.json`)
+records the Authenticode status of each published file.
 
-This policy covers the Windows binaries published in the official Relando
-GitHub Releases. The certificate is issued to SignPath Foundation; the
-publisher shown by Windows is `SignPath Foundation`. SignPath verifies that each
-signed binary was built from this public repository.
+The SignPath Foundation application for v1.0.0 was not approved (the project
+does not yet meet the Foundation's public-visibility bar); the project may
+reapply after broader adoption. Until a certificate is in place, the Windows
+binaries are published unsigned with SHA-256 checksums and the Ed25519
+self-update signature. Windows SmartScreen may warn about unsigned binaries;
+verify the checksums and the Ed25519 signature before running them.
 
 ## Signed artifacts
 
@@ -17,6 +20,10 @@ signed binary was built from this public repository.
 | `relando-agent.exe` | Windows PE | Authenticode (SHA-256 + RFC 3161 timestamp) |
 | `relando-handler-host.exe` | Windows PE | Authenticode (SHA-256 + RFC 3161 timestamp) |
 | `relando-agent-updater.exe` | Windows PE | Authenticode (SHA-256 + RFC 3161 timestamp) |
+
+The release manifest records whether each Windows file is signed. Unsigned
+releases are still covered by the SHA-256 checksums and the Ed25519 self-update
+signature.
 
 The Linux Engine and Agent binaries are published with SHA-256 checksums; they
 are not Authenticode-signed.
@@ -28,20 +35,23 @@ self-update payload are a **separate** trust layer; see
 
 1. A public GitHub Actions workflow builds the binaries from a tagged commit in
    this repository.
-2. The unsigned Windows artifacts are submitted to SignPath.
-3. Every signing request requires **manual approval** by the project Approver.
-4. SignPath signs the binaries on its HSM and returns them.
-5. The workflow verifies the Authenticode signature, writes the SHA-256 release
-   manifest, signs the self-update content hash with the Relando Ed25519 key
-   (`scripts/selfupdate-sign`), and publishes the artifacts on the GitHub
-   Release.
+2. When an Authenticode signing provider is configured, the unsigned Windows
+   artifacts are submitted to it (manual approval where the provider requires
+   it).
+3. The provider signs the binaries on its HSM and returns them.
+4. The workflow verifies the Authenticode signature (when signed), writes the
+   SHA-256 release manifest with the Authenticode status, signs the self-update
+   content hash with the Relando Ed25519 key (`scripts/selfupdate-sign`), and
+   publishes the artifacts on the GitHub Release.
 
 No release is signed from a private repository or from an unverified local
-build.
+build. The manifest is authoritative: a file marked `NotSigned` is covered by
+the SHA-256 checksums and the Ed25519 self-update signature instead.
 
 ## Relando Ed25519 release key
 
-Authenticode proves the publisher identity of the Windows PEs. Relando also
+Authenticode proves the publisher identity of the Windows PEs when present.
+Relando also
 signs the Agent self-update content hash, extension packs, and vocabulary
 documents with its own Ed25519 release key, domain-separated as
 `relando.agent/v1`, `relando.ext/v1`, and `relando.vocabulary/v1`. The two

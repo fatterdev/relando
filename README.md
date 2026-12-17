@@ -29,7 +29,8 @@ CatalogEntry + Release  ──►  Engine plan  ──►  Agent observe/verify/
   without changing the core vocabulary.
 - **Supply-chain trust.** Packs, vocabulary documents, and the Agent self-update
   are Ed25519-signed with the same trust store; Windows binaries are
-  Authenticode-signed.
+  Authenticode-signed when a code-signing certificate is available, and the
+  release manifest records the status.
 
 ## Actors
 
@@ -88,12 +89,21 @@ self-update), and the signed vocabulary supplement.
 
 ## Code signing policy
 
-**Free code signing provided by [SignPath.io](https://about.signpath.io),
-certificate by [SignPath Foundation](https://signpath.org).**
-
 The Windows binaries (`relando-agent.exe`, `relando-handler-host.exe`,
-`relando-agent-updater.exe`) are Authenticode-signed through SignPath
-Foundation. Every signing request is manually approved by the maintainer.
+`relando-agent-updater.exe`) are Authenticode-signed when a code-signing
+certificate is available. The release manifest records the Authenticode status
+of every file; until a certificate is in place, the Windows binaries are
+published unsigned with SHA-256 checksums and the Ed25519 self-update
+signature.
+
+The Relando Ed25519 release key signs the Agent self-update content hash,
+extension packs, and vocabulary documents (`relando.agent/v1`,
+`relando.ext/v1`, `relando.vocabulary/v1`). The two trust layers are
+independent.
+
+The SignPath Foundation application for v1.0.0 was not approved because the
+project is still early; the project may reapply after broader adoption. See
+[CODE_SIGNING.md](CODE_SIGNING.md).
 
 - Author/Committer: [@fatterdev](https://github.com/fatterdev)
 - Reviewer: [@fatterdev](https://github.com/fatterdev)
