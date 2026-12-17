@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relando Marketplace — Extension packs</title>
+  <meta name="description" content="Reference executors, handlers, probes and ops for Relando. Signed bundles ship with v1.0.0.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand">
+      <a class="wordmark" href="https://relando.fatter.dev">relando</a>
+      <span class="slash">/</span>
+      <span class="section">marketplace</span>
+    </div>
+    <nav>
+      <a href="https://relando.fatter.dev">Home</a>
+      <a href="https://github.com/fatterdev/relando/tree/main/docs/public">Docs</a>
+      <a href="https://github.com/fatterdev/relando">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow">Extension packs</p>
+      <h1>Executors, handlers, probes and ops.</h1>
+      <p class="lede">The reference packs that exercise the Relando extension runtime. Signed bundles ship with v1.0.0; the catalog verifies Ed25519 signatures when present.</p>
+      <p class="note">The Gallery is a control-plane index: packs are pinned per fleet or seat in the Portal. This site is discovery only.</p>
+    </section>
+
+    <section id="catalog" class="catalog" aria-live="polite">
+      <p class="empty">Loading catalog…</p>
+    </section>
+
+    <section class="callout">
+      <h2>Risk and enablement</h2>
+      <p>High-risk capabilities — <code>tool_run</code>, <code>store_exec</code>, <code>net_http</code>, <code>net_tcp</code> — require a per-pack grant and remain not production-enabled pending the owner sign-off. Read-only probes are low or medium risk and use the collection phase.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>Relando · <a href="https://github.com/fatterdev/relando/blob/main/LICENSE">License</a> · <a href="https://github.com/fatterdev/relando/blob/main/CODE_SIGNING.md">Code signing</a></span>
+    <span>Free code signing provided by <a href="https://about.signpath.io">SignPath.io</a>, certificate by <a href="https://signpath.org">SignPath Foundation</a>.</span>
+  </footer>
+
+  <script>
+    const catalog = document.getElementById('catalog');
+    const riskLabel = { low: 'low risk', medium: 'medium risk', high: 'high risk' };
+    const statusLabel = { reference: 'Reference · signature pending', signed: 'Signed bundle', deprecated: 'Deprecated' };
+
+    fetch('catalog.json', { cache: 'no-cache' })
+      .then((response) => {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+      })
+      .then((data) => {
+        if (!Array.isArray(data.packs) || data.packs.length === 0) {
+          catalog.innerHTML = '<p class="empty">No packs in the catalog yet.</p>';
+          return;
+        }
+        catalog.innerHTML = '';
+        for (const pack of data.packs) {
+          const card = document.createElement('article');
+          card.className = 'pack';
+
+          const head = document.createElement('div');
+          head.className = 'pack-head';
+          const id = document.createElement('code');
+          id.textContent = pack.id + '@' + pack.rev;
+          const risk = document.createElement('span');
+          risk.className = 'badge risk-' + pack.risk;
+          risk.textContent = riskLabel[pack.risk] || pack.risk;
+          head.append(id, risk);
+
+          const summary = document.createElement('p');
+          summary.className = 'pack-summary';
+          summary.textContent = pack.summary;
+
+          const chips = document.createElement('div');
+          chips.className = 'chips';
+          for (const capability of pack.capabilities) {
+            const chip = document.createElement('span');
+            chip.className = 'chip';
+            chip.textContent = capability;
+            chips.append(chip);
+          }
+
+          const foot = document.createElement('div');
+          foot.className = 'pack-foot';
+          const status = document.createElement('span');
+          status.className = 'status status-' + pack.status;
+          status.textContent = statusLabel[pack.status] || pack.status;
+          foot.append(status);
+
+          card.append(head, summary, chips, foot);
+          catalog.append(card);
+        }
+      })
+      .catch((error) => {
+        catalog.innerHTML = '<p class="empty">Catalog unavailable: ' + error.message + '</p>';
+      });
+  </script>
+</body>
+</html>

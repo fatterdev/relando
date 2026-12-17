@@ -70,3 +70,4 @@ self-update.key
 .release-keys/
 
 .keepalive.pid
+.wrangler/
