@@ -1,0 +1,782 @@
+{
+  "capturedFrom": "O0 baseline captured 2026-11-19 against the product lab at 8a5f143 + C6b/C6c; recaptured for the SR4 v2 floor (2026-12-16); deterministic ops-golden fixture; stable projections only (timestamps, relative ages, and UUIDs masked). Recapture only for an intended change.",
+  "releaseId": "22222222-2222-4222-8222-222222222222",
+  "fixtureHosts": [
+    "ops-golden-satisfied",
+    "ops-golden-stale",
+    "ops-golden-partial",
+    "ops-golden-blocked",
+    "ops-golden-collecting",
+    "ops-golden-pending",
+    "ops-golden-queued",
+    "ops-golden-installing",
+    "ops-golden-failed",
+    "ops-golden-stuck",
+    "ops-golden-missing"
+  ],
+  "fleet": {
+    "ops-golden-blocked": {
+      "hostId": "ops-golden-blocked",
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "state": "ineligible",
+      "reason": "ops.golden.blocked: requires not satisfied",
+      "planLen": 0,
+      "planNeedsConfirm": false,
+      "collectionState": "ready",
+      "collectionDigest": "sha256:1240b60124cefb705b0cdd09fa11ac277c372b59848abc212f8da7120313e9f4",
+      "nextAction": "fix-eligibility",
+      "nextActionReason": "host is ineligible: ops.golden.blocked: requires not satisfied",
+      "nextActionPriority": 50,
+      "attentionReasons": [
+        "ineligible",
+        "unknown"
+      ]
+    },
+    "ops-golden-collecting": {
+      "hostId": "ops-golden-collecting",
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "state": "collecting",
+      "reason": "collecting db.engine.version@ep1 (missing)",
+      "planLen": 0,
+      "planNeedsConfirm": false,
+      "collecting": true,
+      "collectionState": "collecting",
+      "collectionRequirements": 1,
+      "collectionDigest": "sha256:1156b5ff0033d1d51285161ba6758a6a616ce443036241997d305278d48c3088",
+      "collectingEntries": 1,
+      "nextAction": "collect-inputs",
+      "nextActionReason": "collecting required host inputs: collecting db.engine.version@ep1 (missing)",
+      "nextActionPriority": 60,
+      "attentionReasons": [
+        "collecting",
+        "unknown"
+      ]
+    },
+    "ops-golden-failed": {
+      "hostId": "ops-golden-failed",
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "state": "failed",
+      "reason": "golden failure",
+      "planLen": 0,
+      "planNeedsConfirm": false,
+      "collectionState": "ready",
+      "collectionDigest": "sha256:0e109e82e4bf0a1e70dd41ebd333a80db2a2b027701b0165bc9869e8e82f72b6",
+      "nextAction": "review-failure",
+      "nextActionReason": "latest job failed; review the failure: golden failure",
+      "nextActionPriority": 90,
+      "attentionReasons": [
+        "failed",
+        "policy",
+        "unknown"
+      ]
+    },
+    "ops-golden-installing": {
+      "hostId": "ops-golden-installing",
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "state": "installing",
+      "planLen": 1,
+      "planDigest": "53eadf91e1779fcd5c04acc759957f1513be500d17d1d6500306f0522d087ddb",
+      "planNeedsConfirm": true,
+      "collectionState": "ready",
+      "collectionDigest": "sha256:675566c18e6c250fa9bcee2c8d9844ac65a7e040e2c656113493379e493e7166",
+      "openActionKind": "plan.confirm",
+      "openActionStatus": "acknowledged",
+      "nextAction": "wait-agent",
+      "nextActionReason": "job active and plan confirmed; waiting for the agent",
+      "nextActionPriority": 20,
+      "attentionReasons": [
+        "openAction",
+        "unknown"
+      ]
+    },
+    "ops-golden-missing": {
+      "hostId": "ops-golden-missing",
+      "state": "missing",
+      "reason": "no ObservedState reported",
+      "planLen": 0,
+      "planNeedsConfirm": false,
+      "collectionState": "ready",
+      "collectionDigest": "sha256:c344b29c06044d6aac1c44d4ec727d14c8073cc670dd7df6a3d90ee620feb808",
+      "nextAction": "investigate-stale",
+      "nextActionReason": "agent has never reported; investigate the host",
+      "nextActionPriority": 80
+    },
+    "ops-golden-partial": {
+      "hostId": "ops-golden-partial",
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "state": "partial",
+      "planLen": 1,
+      "planDigest": "2fbfe39fe733be7c7bed1422fe67a0ce6866dc80a09f3ac1f6041e2c1dd7f60f",
+      "planNeedsConfirm": false,
+      "collectionState": "ready",
+      "collectionDigest": "sha256:391c39f1f26c8f60231c330f61306b5393f38f817589cdc603aba755a386f1d8",
+      "nextAction": "none",
+      "nextActionReason": "cannot determine the next action; unknown facts: liveness",
+      "nextActionPriority": 0,
+      "attentionReasons": [
+        "unknown"
+      ]
+    },
+    "ops-golden-pending": {
+      "hostId": "ops-golden-pending",
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "state": "pending-confirm",
+      "planLen": 1,
+      "planDigest": "c1ed7bc509653db488757b224a137fb55dc3266b6c0f5f89b14aed591e142c6f",
+      "planNeedsConfirm": true,
+      "collectionState": "ready",
+      "collectionDigest": "sha256:95d82b456e7e14ba89584e26256e5700cab67e05d2469dc4517b9906130fb6b9",
+      "nextAction": "confirm-plan",
+      "nextActionReason": "plan requires operator confirmation",
+      "nextActionPriority": 70,
+      "attentionReasons": [
+        "unknown"
+      ]
+    },
+    "ops-golden-queued": {
+      "hostId": "ops-golden-queued",
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "state": "queued",
+      "planLen": 1,
+      "planDigest": "2a6a48fc660060544d375301158cb1f88ddcac7b7b58961955f95127ff7098ac",
+      "planNeedsConfirm": true,
+      "collectionState": "ready",
+      "collectionDigest": "sha256:91dca9a964bafb37d43ea3dad4848607e4032d104b35782c526ae87dabf2fa08",
+      "openActionKind": "plan.confirm",
+      "openActionStatus": "acknowledged",
+      "nextAction": "wait-agent",
+      "nextActionReason": "job active and plan confirmed; waiting for the agent",
+      "nextActionPriority": 20,
+      "attentionReasons": [
+        "openAction",
+        "unknown"
+      ]
+    },
+    "ops-golden-satisfied": {
+      "hostId": "ops-golden-satisfied",
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "state": "satisfied",
+      "planLen": 0,
+      "planNeedsConfirm": false,
+      "collectionState": "ready",
+      "collectionDigest": "sha256:1b72809079270646c77f150b3af0acc83449c886af8c31446af324a87a6b862a",
+      "nextAction": "none",
+      "nextActionReason": "cannot determine the next action; unknown facts: liveness",
+      "nextActionPriority": 0,
+      "attentionReasons": [
+        "unknown"
+      ]
+    },
+    "ops-golden-stale": {
+      "hostId": "ops-golden-stale",
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "state": "satisfied",
+      "planLen": 0,
+      "planNeedsConfirm": false,
+      "stale": true,
+      "collectionState": "ready",
+      "collectionDigest": "sha256:4e68958d0c2bef37b8ce3444692449502d69faf47dd33fcc64bdc292e258aa00",
+      "nextAction": "investigate-stale",
+      "nextActionReason": "host is stale and the agent is not reporting; investigate the host",
+      "nextActionPriority": 80,
+      "attentionReasons": [
+        "stale"
+      ]
+    },
+    "ops-golden-stuck": {
+      "hostId": "ops-golden-stuck",
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "state": "queued",
+      "planLen": 1,
+      "planDigest": "07ffb6698c66ea515b9c805ff959d0316a2d8c65b8410c50f3871a04b1a42bd4",
+      "planNeedsConfirm": true,
+      "jobStuck": true,
+      "collectionState": "ready",
+      "collectionDigest": "sha256:acd9871596578d162a51cac0cb450e7aa688fcd423040ea8f843a98733c2e8c3",
+      "openActionKind": "plan.confirm",
+      "openActionStatus": "acknowledged",
+      "nextAction": "wait-agent",
+      "nextActionReason": "job active and plan confirmed; waiting for the agent",
+      "nextActionPriority": 30,
+      "attentionReasons": [
+        "jobStuck",
+        "progressStuck",
+        "openAction",
+        "unknown"
+      ]
+    }
+  },
+  "fleetAfterConfirm": {
+    "ops-golden-blocked": {
+      "hostId": "ops-golden-blocked",
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "state": "ineligible",
+      "reason": "ops.golden.blocked: requires not satisfied",
+      "planLen": 0,
+      "planNeedsConfirm": false,
+      "collectionState": "ready",
+      "collectionDigest": "sha256:1240b60124cefb705b0cdd09fa11ac277c372b59848abc212f8da7120313e9f4",
+      "nextAction": "fix-eligibility",
+      "nextActionReason": "host is ineligible: ops.golden.blocked: requires not satisfied",
+      "nextActionPriority": 50,
+      "attentionReasons": [
+        "ineligible",
+        "unknown"
+      ]
+    },
+    "ops-golden-collecting": {
+      "hostId": "ops-golden-collecting",
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "state": "collecting",
+      "reason": "collecting db.engine.version@ep1 (missing)",
+      "planLen": 0,
+      "planNeedsConfirm": false,
+      "collecting": true,
+      "collectionState": "collecting",
+      "collectionRequirements": 1,
+      "collectionDigest": "sha256:1156b5ff0033d1d51285161ba6758a6a616ce443036241997d305278d48c3088",
+      "collectingEntries": 1,
+      "nextAction": "collect-inputs",
+      "nextActionReason": "collecting required host inputs: collecting db.engine.version@ep1 (missing)",
+      "nextActionPriority": 60,
+      "attentionReasons": [
+        "collecting",
+        "unknown"
+      ]
+    },
+    "ops-golden-failed": {
+      "hostId": "ops-golden-failed",
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "state": "failed",
+      "reason": "golden failure",
+      "planLen": 0,
+      "planNeedsConfirm": false,
+      "collectionState": "ready",
+      "collectionDigest": "sha256:0e109e82e4bf0a1e70dd41ebd333a80db2a2b027701b0165bc9869e8e82f72b6",
+      "nextAction": "review-failure",
+      "nextActionReason": "latest job failed; review the failure: golden failure",
+      "nextActionPriority": 90,
+      "attentionReasons": [
+        "failed",
+        "policy",
+        "unknown"
+      ]
+    },
+    "ops-golden-installing": {
+      "hostId": "ops-golden-installing",
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "state": "installing",
+      "planLen": 1,
+      "planDigest": "53eadf91e1779fcd5c04acc759957f1513be500d17d1d6500306f0522d087ddb",
+      "planNeedsConfirm": true,
+      "collectionState": "ready",
+      "collectionDigest": "sha256:675566c18e6c250fa9bcee2c8d9844ac65a7e040e2c656113493379e493e7166",
+      "openActionKind": "plan.confirm",
+      "openActionStatus": "acknowledged",
+      "nextAction": "wait-agent",
+      "nextActionReason": "job active and plan confirmed; waiting for the agent",
+      "nextActionPriority": 20,
+      "attentionReasons": [
+        "openAction",
+        "unknown"
+      ]
+    },
+    "ops-golden-missing": {
+      "hostId": "ops-golden-missing",
+      "state": "missing",
+      "reason": "no ObservedState reported",
+      "planLen": 0,
+      "planNeedsConfirm": false,
+      "collectionState": "ready",
+      "collectionDigest": "sha256:c344b29c06044d6aac1c44d4ec727d14c8073cc670dd7df6a3d90ee620feb808",
+      "nextAction": "investigate-stale",
+      "nextActionReason": "agent has never reported; investigate the host",
+      "nextActionPriority": 80
+    },
+    "ops-golden-partial": {
+      "hostId": "ops-golden-partial",
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "state": "partial",
+      "planLen": 1,
+      "planDigest": "2fbfe39fe733be7c7bed1422fe67a0ce6866dc80a09f3ac1f6041e2c1dd7f60f",
+      "planNeedsConfirm": false,
+      "collectionState": "ready",
+      "collectionDigest": "sha256:391c39f1f26c8f60231c330f61306b5393f38f817589cdc603aba755a386f1d8",
+      "nextAction": "none",
+      "nextActionReason": "cannot determine the next action; unknown facts: liveness",
+      "nextActionPriority": 0,
+      "attentionReasons": [
+        "unknown"
+      ]
+    },
+    "ops-golden-pending": {
+      "hostId": "ops-golden-pending",
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "state": "queued",
+      "planLen": 1,
+      "planDigest": "c1ed7bc509653db488757b224a137fb55dc3266b6c0f5f89b14aed591e142c6f",
+      "planNeedsConfirm": true,
+      "collectionState": "ready",
+      "collectionDigest": "sha256:95d82b456e7e14ba89584e26256e5700cab67e05d2469dc4517b9906130fb6b9",
+      "openActionKind": "plan.confirm",
+      "openActionStatus": "acknowledged",
+      "nextAction": "wait-agent",
+      "nextActionReason": "job active and plan confirmed; waiting for the agent",
+      "nextActionPriority": 20,
+      "attentionReasons": [
+        "openAction",
+        "unknown"
+      ]
+    },
+    "ops-golden-queued": {
+      "hostId": "ops-golden-queued",
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "state": "queued",
+      "planLen": 1,
+      "planDigest": "2a6a48fc660060544d375301158cb1f88ddcac7b7b58961955f95127ff7098ac",
+      "planNeedsConfirm": true,
+      "collectionState": "ready",
+      "collectionDigest": "sha256:91dca9a964bafb37d43ea3dad4848607e4032d104b35782c526ae87dabf2fa08",
+      "openActionKind": "plan.confirm",
+      "openActionStatus": "acknowledged",
+      "nextAction": "wait-agent",
+      "nextActionReason": "job active and plan confirmed; waiting for the agent",
+      "nextActionPriority": 20,
+      "attentionReasons": [
+        "openAction",
+        "unknown"
+      ]
+    },
+    "ops-golden-satisfied": {
+      "hostId": "ops-golden-satisfied",
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "state": "satisfied",
+      "planLen": 0,
+      "planNeedsConfirm": false,
+      "collectionState": "ready",
+      "collectionDigest": "sha256:1b72809079270646c77f150b3af0acc83449c886af8c31446af324a87a6b862a",
+      "nextAction": "none",
+      "nextActionReason": "cannot determine the next action; unknown facts: liveness",
+      "nextActionPriority": 0,
+      "attentionReasons": [
+        "unknown"
+      ]
+    },
+    "ops-golden-stale": {
+      "hostId": "ops-golden-stale",
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "state": "satisfied",
+      "planLen": 0,
+      "planNeedsConfirm": false,
+      "stale": true,
+      "collectionState": "ready",
+      "collectionDigest": "sha256:4e68958d0c2bef37b8ce3444692449502d69faf47dd33fcc64bdc292e258aa00",
+      "nextAction": "investigate-stale",
+      "nextActionReason": "host is stale and the agent is not reporting; investigate the host",
+      "nextActionPriority": 80,
+      "attentionReasons": [
+        "stale"
+      ]
+    },
+    "ops-golden-stuck": {
+      "hostId": "ops-golden-stuck",
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "state": "queued",
+      "planLen": 1,
+      "planDigest": "07ffb6698c66ea515b9c805ff959d0316a2d8c65b8410c50f3871a04b1a42bd4",
+      "planNeedsConfirm": true,
+      "jobStuck": true,
+      "collectionState": "ready",
+      "collectionDigest": "sha256:acd9871596578d162a51cac0cb450e7aa688fcd423040ea8f843a98733c2e8c3",
+      "openActionKind": "plan.confirm",
+      "openActionStatus": "acknowledged",
+      "nextAction": "wait-agent",
+      "nextActionReason": "job active and plan confirmed; waiting for the agent",
+      "nextActionPriority": 30,
+      "attentionReasons": [
+        "jobStuck",
+        "progressStuck",
+        "openAction",
+        "unknown"
+      ]
+    }
+  },
+  "fleetStreamMatchesFleet": true,
+  "confirm": {
+    "request": [
+      "ops-golden-pending",
+      "ops-golden-satisfied",
+      "ops-golden-missing",
+      "ops-golden-blocked",
+      "ops-golden-collecting"
+    ],
+    "first": {
+      "confirmedHosts": [
+        "ops-golden-pending"
+      ],
+      "jobsQueued": 1,
+      "skipped": [
+        {
+          "hostId": "ops-golden-satisfied",
+          "reason": "no-plan"
+        },
+        {
+          "hostId": "ops-golden-missing",
+          "reason": "no-plan"
+        },
+        {
+          "hostId": "ops-golden-blocked",
+          "reason": "no-plan"
+        },
+        {
+          "hostId": "ops-golden-collecting",
+          "reason": "no-plan"
+        }
+      ]
+    },
+    "second": {
+      "confirmedHosts": [],
+      "jobsQueued": 0,
+      "skipped": [
+        {
+          "hostId": "ops-golden-pending",
+          "reason": "already-confirmed"
+        },
+        {
+          "hostId": "ops-golden-satisfied",
+          "reason": "no-plan"
+        },
+        {
+          "hostId": "ops-golden-missing",
+          "reason": "no-plan"
+        },
+        {
+          "hostId": "ops-golden-blocked",
+          "reason": "no-plan"
+        },
+        {
+          "hostId": "ops-golden-collecting",
+          "reason": "no-plan"
+        }
+      ]
+    }
+  },
+  "history": {
+    "ops-golden-failed": {
+      "installJobs": [
+        {
+          "entryId": "ops.golden.failed",
+          "rev": 0,
+          "state": "failed",
+          "planDigest": "c552c5c7ecba001397c9386b0a170e7dea505763f3c953c4be3573a8616f51e5",
+          "rebootPending": false,
+          "exitCode": 7,
+          "errorMessage": "golden failure",
+          "confirmedBy": "lab:admin"
+        }
+      ],
+      "opsJobs": [
+        {
+          "state": "succeeded",
+          "requestedBy": "golden-operator",
+          "entrypoint": "recover.ps1",
+          "evidenceUri": "evidence://golden/ops"
+        }
+      ],
+      "events": [
+        {
+          "actor": "ops-golden-failed",
+          "action": "job.transition",
+          "subjectKind": "object",
+          "payload": {
+            "compensationEvidenceUri": "",
+            "compensationStatus": "",
+            "errorMessage": "golden failure",
+            "exitCode": 7,
+            "rebootPending": false,
+            "toState": "failed",
+            "transitionId": "\u003cuuid\u003e"
+          }
+        },
+        {
+          "actor": "system:engine",
+          "action": "operator.action.complete",
+          "subjectKind": "host",
+          "payload": {
+            "actionId": "\u003cuuid\u003e",
+            "kind": "plan.confirm",
+            "outcome": "failed",
+            "reason": "jobs-failed",
+            "status": "failed"
+          }
+        },
+        {
+          "actor": "golden-operator",
+          "action": "ops.create",
+          "subjectKind": "object",
+          "payload": {
+            "entrypoint": "recover.ps1",
+            "hostId": "ops-golden-failed",
+            "requestedBy": "golden-operator"
+          }
+        },
+        {
+          "actor": "golden-operator",
+          "action": "ops.transition",
+          "subjectKind": "object",
+          "payload": {
+            "evidenceUri": "evidence://golden/ops",
+            "toState": "succeeded"
+          }
+        },
+        {
+          "actor": "lab:admin",
+          "action": "plan.confirm",
+          "subjectKind": "host",
+          "payload": {
+            "batch": true,
+            "batchId": "\u003cuuid\u003e",
+            "hostId": "ops-golden-failed",
+            "jobsQueued": 1,
+            "planDigest": "c552c5c7ecba001397c9386b0a170e7dea505763f3c953c4be3573a8616f51e5",
+            "supplyLockDigest": "sha256:cde6f61106982767f2ff885e5f2548dfa4007b9d884d3441a8067a7afa3e5d1a"
+          }
+        }
+      ]
+    }
+  },
+  "parameters": {
+    "schemaVersion": 2,
+    "vocabularyVersion": "51e5bb6f5a58306eab929fd204a031bd677aec1b949f8ea2f27f6e7ff1052a3c",
+    "revision": "51e5bb6f5a58306eab929fd204a031bd677aec1b949f8ea2f27f6e7ff1052a3c",
+    "source": "control-plane",
+    "floorVersion": "51e5bb6f5a58306eab929fd204a031bd677aec1b949f8ea2f27f6e7ff1052a3c",
+    "parameterCount": 14,
+    "legacyDims": [
+      "addon",
+      "agent",
+      "appNet",
+      "dbEngineVersion",
+      "dotnetAspNetHost",
+      "entryApplied",
+      "licenseModule",
+      "net",
+      "net.shared",
+      "sql",
+      "sqlArtifactHash",
+      "windowsVersion"
+    ],
+    "legacyAliases": []
+  },
+  "hostParameters": {
+    "ops-golden-collecting": {
+      "hostId": "ops-golden-collecting",
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "probeApi": 2,
+      "vocabularyVersion": "51e5bb6f5a58306eab929fd204a031bd677aec1b949f8ea2f27f6e7ff1052a3c",
+      "revision": "51e5bb6f5a58306eab929fd204a031bd677aec1b949f8ea2f27f6e7ff1052a3c",
+      "source": "control-plane",
+      "floorVersion": "51e5bb6f5a58306eab929fd204a031bd677aec1b949f8ea2f27f6e7ff1052a3c",
+      "parameters": [
+        {
+          "parameterId": "app.config.counter",
+          "scope": "host",
+          "status": "missing",
+          "reason": "no observation",
+          "freshness": "5m",
+          "sensitivity": "internal"
+        },
+        {
+          "parameterId": "app.registry.build",
+          "scope": "host",
+          "status": "missing",
+          "reason": "no observation",
+          "freshness": "24h",
+          "sensitivity": "internal"
+        },
+        {
+          "parameterId": "app.version.line",
+          "scope": "host",
+          "status": "missing",
+          "reason": "no observation",
+          "freshness": "1h",
+          "sensitivity": "internal"
+        },
+        {
+          "parameterId": "db.engine.version",
+          "scope": "endpoint",
+          "endpointId": "ep1",
+          "status": "missing",
+          "reason": "no observation",
+          "freshness": "1h",
+          "sensitivity": "internal"
+        },
+        {
+          "parameterId": "os.build",
+          "scope": "host",
+          "status": "missing",
+          "reason": "no observation",
+          "freshness": "24h",
+          "sensitivity": "internal"
+        },
+        {
+          "parameterId": "os.hostname",
+          "scope": "host",
+          "status": "missing",
+          "reason": "no observation",
+          "freshness": "24h",
+          "sensitivity": "internal"
+        },
+        {
+          "parameterId": "sql.shared",
+          "scope": "host",
+          "status": "ok",
+          "reason": "reported in dimensions (no observation)",
+          "sensitivity": "internal",
+          "hasValue": true
+        }
+      ],
+      "collection": {
+        "state": "collecting",
+        "digest": "sha256:1156b5ff0033d1d51285161ba6758a6a616ce443036241997d305278d48c3088",
+        "requirements": [
+          {
+            "id": "db.engine.version@ep1",
+            "parameterId": "db.engine.version",
+            "endpointId": "ep1",
+            "providerRef": "ext.it.opsgolden@1",
+            "reason": "missing",
+            "blocks": [
+              "ops.golden.collecting"
+            ]
+          }
+        ],
+        "entries": [
+          "ops.golden.collecting:collecting"
+        ]
+      }
+    }
+  },
+  "digests": {
+    "ops-golden-blocked": {
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "plan": [],
+      "planDigest": "",
+      "planNeedsConfirm": false,
+      "supplyLockDigest": "sha256:d65fb654d26650261a909d89a9d44d34b550d3c47ad4513093a28308ee20a297",
+      "collectionState": "ready",
+      "collectionDigest": "sha256:1240b60124cefb705b0cdd09fa11ac277c372b59848abc212f8da7120313e9f4",
+      "probePlanDigest": ""
+    },
+    "ops-golden-collecting": {
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "plan": [],
+      "planDigest": "",
+      "planNeedsConfirm": false,
+      "supplyLockDigest": "sha256:3a8c24bba87c2be09e43b4e8c640e6e234d4adee3ba13967e5ff60e29bbb4c6a",
+      "collectionState": "collecting",
+      "collectionDigest": "sha256:1156b5ff0033d1d51285161ba6758a6a616ce443036241997d305278d48c3088",
+      "probePlanDigest": "sha256:8841ba254e359a66b39ea6e1e0548702b8b27ca66aebe7008da05f1773ce80c0"
+    },
+    "ops-golden-failed": {
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "plan": [],
+      "planDigest": "",
+      "planNeedsConfirm": false,
+      "supplyLockDigest": "sha256:cde6f61106982767f2ff885e5f2548dfa4007b9d884d3441a8067a7afa3e5d1a",
+      "collectionState": "ready",
+      "collectionDigest": "sha256:0e109e82e4bf0a1e70dd41ebd333a80db2a2b027701b0165bc9869e8e82f72b6",
+      "probePlanDigest": ""
+    },
+    "ops-golden-installing": {
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "plan": [
+        "ops.golden.installing"
+      ],
+      "planDigest": "53eadf91e1779fcd5c04acc759957f1513be500d17d1d6500306f0522d087ddb",
+      "planNeedsConfirm": true,
+      "supplyLockDigest": "sha256:75bc0a2ecabcce8cc323fa0324e11e0976ce309cc9ad276a05f445403a0beb40",
+      "collectionState": "ready",
+      "collectionDigest": "sha256:675566c18e6c250fa9bcee2c8d9844ac65a7e040e2c656113493379e493e7166",
+      "probePlanDigest": ""
+    },
+    "ops-golden-missing": {
+      "releaseId": "",
+      "plan": [],
+      "planDigest": "",
+      "planNeedsConfirm": false,
+      "supplyLockDigest": "sha256:831aa237a753016d7abe88b76422ccdf45641ad97b647b518fb9734bcf8a93c1",
+      "collectionState": "ready",
+      "collectionDigest": "sha256:c344b29c06044d6aac1c44d4ec727d14c8073cc670dd7df6a3d90ee620feb808",
+      "probePlanDigest": ""
+    },
+    "ops-golden-partial": {
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "plan": [
+        "ops.golden.partial"
+      ],
+      "planDigest": "2fbfe39fe733be7c7bed1422fe67a0ce6866dc80a09f3ac1f6041e2c1dd7f60f",
+      "planNeedsConfirm": false,
+      "supplyLockDigest": "sha256:f40e88bc892bbc487f4c76a4d5a63836a0e169e28b448c8349cd923e0fabc91e",
+      "collectionState": "ready",
+      "collectionDigest": "sha256:391c39f1f26c8f60231c330f61306b5393f38f817589cdc603aba755a386f1d8",
+      "probePlanDigest": ""
+    },
+    "ops-golden-pending": {
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "plan": [
+        "ops.golden.pending"
+      ],
+      "planDigest": "c1ed7bc509653db488757b224a137fb55dc3266b6c0f5f89b14aed591e142c6f",
+      "planNeedsConfirm": true,
+      "supplyLockDigest": "sha256:1dbb08d58c8154357764c6c85257427bc49cb1d08c054357fb3a78f7d857445d",
+      "collectionState": "ready",
+      "collectionDigest": "sha256:95d82b456e7e14ba89584e26256e5700cab67e05d2469dc4517b9906130fb6b9",
+      "probePlanDigest": ""
+    },
+    "ops-golden-queued": {
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "plan": [
+        "ops.golden.queued"
+      ],
+      "planDigest": "2a6a48fc660060544d375301158cb1f88ddcac7b7b58961955f95127ff7098ac",
+      "planNeedsConfirm": true,
+      "supplyLockDigest": "sha256:26198b5a1b77ec4bfe5ad6fabf715ff5e261b64d703c115ace6800bab5668396",
+      "collectionState": "ready",
+      "collectionDigest": "sha256:91dca9a964bafb37d43ea3dad4848607e4032d104b35782c526ae87dabf2fa08",
+      "probePlanDigest": ""
+    },
+    "ops-golden-satisfied": {
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "plan": [],
+      "planDigest": "",
+      "planNeedsConfirm": false,
+      "supplyLockDigest": "sha256:021f31981e03a7d21164ff837a1fdfbef99d66e21169224d87551ec32dc0a5f7",
+      "collectionState": "ready",
+      "collectionDigest": "sha256:1b72809079270646c77f150b3af0acc83449c886af8c31446af324a87a6b862a",
+      "probePlanDigest": ""
+    },
+    "ops-golden-stale": {
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "plan": [],
+      "planDigest": "",
+      "planNeedsConfirm": false,
+      "supplyLockDigest": "sha256:4bf31dac051fecdc5185cd0bfd1205c8f83d7cbe98ba290561fc684d2374eb67",
+      "collectionState": "ready",
+      "collectionDigest": "sha256:4e68958d0c2bef37b8ce3444692449502d69faf47dd33fcc64bdc292e258aa00",
+      "probePlanDigest": ""
+    },
+    "ops-golden-stuck": {
+      "releaseId": "22222222-2222-4222-8222-222222222222",
+      "plan": [
+        "ops.golden.stuck"
+      ],
+      "planDigest": "07ffb6698c66ea515b9c805ff959d0316a2d8c65b8410c50f3871a04b1a42bd4",
+      "planNeedsConfirm": true,
+      "supplyLockDigest": "sha256:4e8420325f064d77a23fdffee830fd5454fab32b1eb7af91bf11ca331a36a367",
+      "collectionState": "ready",
+      "collectionDigest": "sha256:acd9871596578d162a51cac0cb450e7aa688fcd423040ea8f843a98733c2e8c3",
+      "probePlanDigest": ""
+    }
+  }
+}

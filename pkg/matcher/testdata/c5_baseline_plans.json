@@ -1,0 +1,890 @@
+{
+  "vocabularyVersion": "51e5bb6f5a58306eab929fd204a031bd677aec1b949f8ea2f27f6e7ff1052a3c",
+  "plans": [
+    {
+      "name": "sql_step",
+      "state": {
+        "sql.shared": 51
+      },
+      "campaign": null,
+      "catalog": [
+        {
+          "id": "sql_52",
+          "family": "sql",
+          "rev": 1,
+          "priority": 10,
+          "when": {
+            "all": [
+              {
+                "dim": "sql.shared",
+                "op": "eq",
+                "value": 51
+              }
+            ]
+          },
+          "requires": {},
+          "offer": "always",
+          "start": "unattended",
+          "advances": {
+            "sql.shared": 52
+          }
+        }
+      ],
+      "wantSteps": [
+        "sql_52"
+      ],
+      "wantPlanDigest": "dd9b654efbf154eab99e8a816eda1c4d40f61dd5bbe3811087b798f6a0155419",
+      "wantNeedsConfirm": false,
+      "wantIneligible": []
+    },
+    {
+      "name": "net_jump_blocked",
+      "state": {
+        "dotnetAspNetHost": 8,
+        "net.shared": 7
+      },
+      "campaign": null,
+      "catalog": [
+        {
+          "id": "net_8",
+          "family": "net",
+          "rev": 1,
+          "priority": 20,
+          "when": {
+            "all": [
+              {
+                "dim": "net.shared",
+                "op": "lt",
+                "value": 8
+              }
+            ]
+          },
+          "requires": {
+            "all": [
+              {
+                "dim": "dotnetAspNetHost",
+                "op": "gte",
+                "value": 10
+              }
+            ]
+          },
+          "offer": "always",
+          "start": "interactive",
+          "advances": {
+            "net.shared": 8
+          }
+        }
+      ],
+      "wantSteps": [],
+      "wantPlanDigest": "",
+      "wantNeedsConfirm": false,
+      "wantIneligible": [
+        "net_8|requires not satisfied"
+      ]
+    },
+    {
+      "name": "net_jump_interactive",
+      "state": {
+        "dotnetAspNetHost": 10,
+        "net.shared": 7
+      },
+      "campaign": null,
+      "catalog": [
+        {
+          "id": "net_8",
+          "family": "net",
+          "rev": 1,
+          "priority": 20,
+          "when": {
+            "all": [
+              {
+                "dim": "net.shared",
+                "op": "lt",
+                "value": 8
+              }
+            ]
+          },
+          "requires": {
+            "all": [
+              {
+                "dim": "dotnetAspNetHost",
+                "op": "gte",
+                "value": 10
+              }
+            ]
+          },
+          "offer": "always",
+          "start": "interactive",
+          "advances": {
+            "net.shared": 8
+          }
+        }
+      ],
+      "wantSteps": [
+        "net_8"
+      ],
+      "wantPlanDigest": "93e41c9adcf5bfaf0e0100f72f7e24c0bd7c85557f9be88cca9def15ab337565",
+      "wantNeedsConfirm": true,
+      "wantIneligible": []
+    },
+    {
+      "name": "when_required_outside_campaign",
+      "state": {
+        "dotnetAspNetHost": 8,
+        "windowsVersion": "10.0.19041"
+      },
+      "campaign": null,
+      "catalog": [
+        {
+          "id": "dotnet10",
+          "family": "platform",
+          "rev": 1,
+          "priority": 5,
+          "when": {
+            "all": [
+              {
+                "dim": "windowsVersion",
+                "op": "gte",
+                "value": "10.0.19041"
+              }
+            ]
+          },
+          "requires": {},
+          "offer": "when_required",
+          "start": "unattended",
+          "advances": {
+            "dotnetAspNetHost": 10
+          }
+        }
+      ],
+      "wantSteps": [],
+      "wantPlanDigest": "",
+      "wantNeedsConfirm": false,
+      "wantIneligible": []
+    },
+    {
+      "name": "when_required_in_campaign",
+      "state": {
+        "dotnetAspNetHost": 8,
+        "windowsVersion": "10.0.19041"
+      },
+      "campaign": [
+        "dotnet10"
+      ],
+      "catalog": [
+        {
+          "id": "dotnet10",
+          "family": "platform",
+          "rev": 1,
+          "priority": 5,
+          "when": {
+            "all": [
+              {
+                "dim": "windowsVersion",
+                "op": "gte",
+                "value": "10.0.19041"
+              }
+            ]
+          },
+          "requires": {},
+          "offer": "when_required",
+          "start": "unattended",
+          "advances": {
+            "dotnetAspNetHost": 10
+          }
+        }
+      ],
+      "wantSteps": [
+        "dotnet10"
+      ],
+      "wantPlanDigest": "df63f6fb4cb49317207199c9594336a41032516ef3112a865bc8d764fd357352",
+      "wantNeedsConfirm": false,
+      "wantIneligible": []
+    },
+    {
+      "name": "transitive_pull",
+      "state": {
+        "dotnetAspNetHost": 8,
+        "net.shared": 7,
+        "windowsVersion": "10.0.19045"
+      },
+      "campaign": null,
+      "catalog": [
+        {
+          "id": "net_8",
+          "family": "net",
+          "rev": 1,
+          "priority": 0,
+          "when": {
+            "all": [
+              {
+                "dim": "net.shared",
+                "op": "lt",
+                "value": 8
+              }
+            ]
+          },
+          "requires": {
+            "all": [
+              {
+                "dim": "dotnetAspNetHost",
+                "op": "gte",
+                "value": 10
+              }
+            ]
+          },
+          "offer": "always",
+          "start": "unattended_after_confirm",
+          "advances": {
+            "net.shared": 8
+          }
+        },
+        {
+          "id": "dotnet10",
+          "family": "platform",
+          "rev": 1,
+          "priority": 0,
+          "when": {
+            "all": [
+              {
+                "dim": "windowsVersion",
+                "op": "gte",
+                "value": "10.0.19041"
+              }
+            ]
+          },
+          "requires": {
+            "all": [
+              {
+                "dim": "entryApplied",
+                "op": "eq",
+                "value": "vc_redist"
+              }
+            ]
+          },
+          "offer": "when_required",
+          "start": "unattended",
+          "advances": {
+            "dotnetAspNetHost": 10
+          }
+        },
+        {
+          "id": "vc_redist",
+          "family": "platform",
+          "rev": 1,
+          "priority": 0,
+          "when": {
+            "all": [
+              {
+                "dim": "windowsVersion",
+                "op": "gte",
+                "value": "10.0.19041"
+              }
+            ]
+          },
+          "requires": {},
+          "offer": "when_required",
+          "start": "unattended"
+        }
+      ],
+      "wantSteps": [
+        "vc_redist",
+        "dotnet10",
+        "net_8"
+      ],
+      "wantPlanDigest": "b1535f097a20356e18a156bcbdff571395909f3c2b830b1814076402290f135b",
+      "wantNeedsConfirm": true,
+      "wantIneligible": []
+    },
+    {
+      "name": "replaces_same_cycle",
+      "state": {},
+      "campaign": null,
+      "catalog": [
+        {
+          "id": "cu25",
+          "family": "platform",
+          "rev": 1,
+          "priority": 100,
+          "when": {
+            "all": [
+              {
+                "dim": "entryApplied",
+                "op": "neq",
+                "value": "cu25"
+              }
+            ]
+          },
+          "requires": {},
+          "offer": "always",
+          "start": "unattended",
+          "advances": {
+            "dbEngineVersion": "16.0.4125"
+          }
+        },
+        {
+          "id": "cu26",
+          "family": "platform",
+          "rev": 1,
+          "priority": 10,
+          "when": {
+            "all": [
+              {
+                "dim": "entryApplied",
+                "op": "neq",
+                "value": "cu26"
+              }
+            ]
+          },
+          "requires": {},
+          "offer": "always",
+          "start": "unattended",
+          "replaces": [
+            "cu25"
+          ],
+          "advances": {
+            "dbEngineVersion": "16.0.4135"
+          }
+        }
+      ],
+      "wantSteps": [
+        "cu26"
+      ],
+      "wantPlanDigest": "250bcc542da5ecfbb9698ec97c254e7f0170c6903d125f0559821134c42e38bd",
+      "wantNeedsConfirm": false,
+      "wantIneligible": []
+    },
+    {
+      "name": "replaces_already_applied",
+      "state": {
+        "entryApplied": [
+          "cu26"
+        ]
+      },
+      "campaign": null,
+      "catalog": [
+        {
+          "id": "cu25",
+          "family": "platform",
+          "rev": 1,
+          "priority": 100,
+          "when": {
+            "all": [
+              {
+                "dim": "entryApplied",
+                "op": "neq",
+                "value": "cu25"
+              }
+            ]
+          },
+          "requires": {},
+          "offer": "always",
+          "start": "unattended",
+          "advances": {
+            "dbEngineVersion": "16.0.4125"
+          }
+        },
+        {
+          "id": "cu26",
+          "family": "platform",
+          "rev": 1,
+          "priority": 10,
+          "when": {
+            "all": [
+              {
+                "dim": "entryApplied",
+                "op": "neq",
+                "value": "cu26"
+              }
+            ]
+          },
+          "requires": {},
+          "offer": "always",
+          "start": "unattended",
+          "replaces": [
+            "cu25"
+          ],
+          "advances": {
+            "dbEngineVersion": "16.0.4135"
+          }
+        }
+      ],
+      "wantSteps": [],
+      "wantPlanDigest": "",
+      "wantNeedsConfirm": false,
+      "wantIneligible": []
+    },
+    {
+      "name": "alias_sql",
+      "state": {
+        "sql": 51
+      },
+      "campaign": null,
+      "catalog": [
+        {
+          "id": "sql_52",
+          "family": "sql",
+          "rev": 1,
+          "priority": 1,
+          "when": {
+            "all": [
+              {
+                "dim": "sql",
+                "op": "eq",
+                "value": 51
+              }
+            ]
+          },
+          "requires": {},
+          "offer": "always",
+          "start": "unattended",
+          "advances": {
+            "sql.shared": 52
+          }
+        }
+      ],
+      "wantSteps": [
+        "sql_52"
+      ],
+      "wantPlanDigest": "dd9b654efbf154eab99e8a816eda1c4d40f61dd5bbe3811087b798f6a0155419",
+      "wantNeedsConfirm": false,
+      "wantIneligible": []
+    },
+    {
+      "name": "campaign_only_outside",
+      "state": {
+        "addon": 1,
+        "dotnetAspNetHost": 8,
+        "windowsVersion": "10.0.19041"
+      },
+      "campaign": null,
+      "catalog": [
+        {
+          "id": "addon_w",
+          "family": "addon",
+          "rev": 1,
+          "priority": 10,
+          "when": {
+            "all": [
+              {
+                "dim": "addon",
+                "op": "lt",
+                "value": 2
+              }
+            ]
+          },
+          "requires": {
+            "all": [
+              {
+                "dim": "dotnetAspNetHost",
+                "op": "gte",
+                "value": 10
+              }
+            ]
+          },
+          "offer": "campaign_only",
+          "start": "unattended",
+          "advances": {
+            "addon": 2
+          }
+        },
+        {
+          "id": "dotnet10",
+          "family": "platform",
+          "rev": 1,
+          "priority": 5,
+          "when": {
+            "all": [
+              {
+                "dim": "windowsVersion",
+                "op": "gte",
+                "value": "10.0.19041"
+              }
+            ]
+          },
+          "requires": {},
+          "offer": "when_required",
+          "start": "unattended",
+          "advances": {
+            "dotnetAspNetHost": 10
+          }
+        }
+      ],
+      "wantSteps": [],
+      "wantPlanDigest": "",
+      "wantNeedsConfirm": false,
+      "wantIneligible": []
+    },
+    {
+      "name": "campaign_only_inside",
+      "state": {
+        "addon": 1,
+        "dotnetAspNetHost": 8,
+        "windowsVersion": "10.0.19041"
+      },
+      "campaign": [
+        "addon_w"
+      ],
+      "catalog": [
+        {
+          "id": "addon_w",
+          "family": "addon",
+          "rev": 1,
+          "priority": 10,
+          "when": {
+            "all": [
+              {
+                "dim": "addon",
+                "op": "lt",
+                "value": 2
+              }
+            ]
+          },
+          "requires": {
+            "all": [
+              {
+                "dim": "dotnetAspNetHost",
+                "op": "gte",
+                "value": 10
+              }
+            ]
+          },
+          "offer": "campaign_only",
+          "start": "unattended",
+          "advances": {
+            "addon": 2
+          }
+        },
+        {
+          "id": "dotnet10",
+          "family": "platform",
+          "rev": 1,
+          "priority": 5,
+          "when": {
+            "all": [
+              {
+                "dim": "windowsVersion",
+                "op": "gte",
+                "value": "10.0.19041"
+              }
+            ]
+          },
+          "requires": {},
+          "offer": "when_required",
+          "start": "unattended",
+          "advances": {
+            "dotnetAspNetHost": 10
+          }
+        }
+      ],
+      "wantSteps": [
+        "dotnet10",
+        "addon_w"
+      ],
+      "wantPlanDigest": "84ef3cc64d22d5f017fc4d59902bc332052c5fd38969ff24b0d68ee14de049ca",
+      "wantNeedsConfirm": false,
+      "wantIneligible": []
+    },
+    {
+      "name": "fail_closed_unknown_start",
+      "state": {
+        "sql.shared": 1
+      },
+      "campaign": null,
+      "catalog": [
+        {
+          "id": "bad_start",
+          "family": "sql",
+          "rev": 1,
+          "priority": 0,
+          "when": {
+            "all": [
+              {
+                "dim": "sql.shared",
+                "op": "eq",
+                "value": 1
+              }
+            ]
+          },
+          "requires": {},
+          "offer": "always",
+          "start": "mystery_mode"
+        }
+      ],
+      "wantSteps": [],
+      "wantPlanDigest": "",
+      "wantNeedsConfirm": false,
+      "wantIneligible": [
+        "bad_start|unknown startMode \"mystery_mode\" (fail-closed)"
+      ]
+    },
+    {
+      "name": "positive_any_pull",
+      "state": {
+        "sql.shared": 51
+      },
+      "campaign": null,
+      "catalog": [
+        {
+          "id": "a",
+          "family": "app",
+          "rev": 1,
+          "priority": 0,
+          "when": {
+            "all": [
+              {
+                "dim": "sql.shared",
+                "op": "eq",
+                "value": 51
+              }
+            ]
+          },
+          "requires": {},
+          "offer": "when_required",
+          "start": "unattended"
+        },
+        {
+          "id": "b",
+          "family": "app",
+          "rev": 1,
+          "priority": 0,
+          "when": {
+            "all": [
+              {
+                "dim": "sql.shared",
+                "op": "eq",
+                "value": 51
+              }
+            ]
+          },
+          "requires": {},
+          "offer": "when_required",
+          "start": "unattended"
+        },
+        {
+          "id": "needs_any",
+          "family": "app",
+          "rev": 1,
+          "priority": 0,
+          "when": {
+            "all": [
+              {
+                "dim": "sql.shared",
+                "op": "eq",
+                "value": 51
+              }
+            ]
+          },
+          "requires": {
+            "any": [
+              {
+                "dim": "entryApplied",
+                "op": "eq",
+                "value": "a"
+              },
+              {
+                "dim": "entryApplied",
+                "op": "eq",
+                "value": "b"
+              }
+            ]
+          },
+          "offer": "always",
+          "start": "unattended"
+        }
+      ],
+      "wantSteps": [
+        "a",
+        "needs_any"
+      ],
+      "wantPlanDigest": "a74053b9e0e9c1f8ff5ab9076512e1ed98c6b28412b3b1daf92d9d85b0a621a4",
+      "wantNeedsConfirm": false,
+      "wantIneligible": []
+    },
+    {
+      "name": "negative_entry_applied",
+      "state": {
+        "sql.shared": 51
+      },
+      "campaign": null,
+      "catalog": [
+        {
+          "id": "dep",
+          "family": "platform",
+          "rev": 1,
+          "priority": 0,
+          "when": {
+            "all": [
+              {
+                "dim": "sql.shared",
+                "op": "eq",
+                "value": 51
+              }
+            ]
+          },
+          "requires": {},
+          "offer": "when_required",
+          "start": "unattended"
+        },
+        {
+          "id": "needs_absence",
+          "family": "app",
+          "rev": 1,
+          "priority": 0,
+          "when": {
+            "all": [
+              {
+                "dim": "sql.shared",
+                "op": "eq",
+                "value": 51
+              }
+            ]
+          },
+          "requires": {
+            "not": {
+              "dim": "entryApplied",
+              "op": "eq",
+              "value": "dep"
+            }
+          },
+          "offer": "always",
+          "start": "unattended"
+        }
+      ],
+      "wantSteps": [
+        "needs_absence"
+      ],
+      "wantPlanDigest": "68f4aa24665db4d2e6fb561b5b01a84d156bf8971182c749dff2baa6b29fb05a",
+      "wantNeedsConfirm": false,
+      "wantIneligible": []
+    },
+    {
+      "name": "negative_entry_applied_neq",
+      "state": {
+        "sql.shared": 51
+      },
+      "campaign": null,
+      "catalog": [
+        {
+          "id": "dep",
+          "family": "platform",
+          "rev": 1,
+          "priority": 0,
+          "when": {
+            "all": [
+              {
+                "dim": "sql.shared",
+                "op": "eq",
+                "value": 51
+              }
+            ]
+          },
+          "requires": {},
+          "offer": "when_required",
+          "start": "unattended"
+        },
+        {
+          "id": "needs_dep",
+          "family": "app",
+          "rev": 1,
+          "priority": 0,
+          "when": {
+            "all": [
+              {
+                "dim": "sql.shared",
+                "op": "eq",
+                "value": 51
+              }
+            ]
+          },
+          "requires": {
+            "not": {
+              "dim": "entryApplied",
+              "op": "neq",
+              "value": "dep"
+            }
+          },
+          "offer": "always",
+          "start": "unattended"
+        }
+      ],
+      "wantSteps": [
+        "dep",
+        "needs_dep"
+      ],
+      "wantPlanDigest": "ee72be30f8883ed44e027a7ab04f2c2ba68b639925a407f6f020994c395933f4",
+      "wantNeedsConfirm": false,
+      "wantIneligible": []
+    }
+  ],
+  "evaluations": [
+    {
+      "name": "legacy_alias_does_not_satisfy_canonical",
+      "doc": {
+        "dim": "db.engine.version",
+        "op": "eq",
+        "value": "16.0.4125.3"
+      },
+      "state": {
+        "dbEngineVersion": "16.0.4125.3"
+      },
+      "wantTruth": "unknown",
+      "wantReason": "unknown dimension db.engine.version"
+    },
+    {
+      "name": "canonical_dim_wins_over_legacy",
+      "doc": {
+        "dim": "db.engine.version",
+        "op": "eq",
+        "value": "16.0.4125.3"
+      },
+      "state": {
+        "db.engine.version": "16.0.4125.3",
+        "dbEngineVersion": "15.0.2000.5"
+      },
+      "wantTruth": "true",
+      "wantReason": ""
+    },
+    {
+      "name": "alias_sql_resolves_canonical",
+      "doc": {
+        "dim": "sql",
+        "op": "eq",
+        "value": 51
+      },
+      "state": {
+        "sql.shared": 51
+      },
+      "wantTruth": "true",
+      "wantReason": ""
+    },
+    {
+      "name": "three_valued_not_stays_unknown",
+      "doc": {
+        "not": {
+          "dim": "sql.shared",
+          "op": "eq",
+          "value": 51
+        }
+      },
+      "state": {},
+      "wantTruth": "unknown",
+      "wantReason": "unknown dimension sql.shared"
+    },
+    {
+      "name": "entry_applied_membership",
+      "doc": {
+        "dim": "entryApplied",
+        "op": "eq",
+        "value": "x"
+      },
+      "state": {
+        "entryApplied": [
+          "x"
+        ]
+      },
+      "wantTruth": "true",
+      "wantReason": ""
+    }
+  ]
+}

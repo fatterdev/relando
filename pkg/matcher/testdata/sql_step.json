@@ -1,0 +1,19 @@
+{
+  "state": { "sql.shared": 51 },
+  "campaign": [],
+  "catalog": [
+    {
+      "ID": "sql_52",
+      "Family": "sql",
+      "Rev": 0,
+      "Priority": 10,
+      "Offer": "always",
+      "Start": "unattended",
+      "When": { "all": [ { "dim": "sql.shared", "op": "eq", "value": 51 } ] },
+      "Requires": {},
+      "Replaces": [],
+      "Advances": { "sql.shared": 52 }
+    }
+  ],
+  "wantIds": ["sql_52"]
+}

@@ -1,0 +1,72 @@
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Editors / IDE
+.cursor/
+.vs/
+.idea/
+*.user
+*.suo
+*.swp
+*~
+
+# Local / secrets (never commit)
+.env
+.env.*
+!.env.example
+*.pfx
+*.snk
+secrets/
+local.settings.json
+appsettings.*.local.json
+
+# Go / local binaries
+/bin/
+*.exe
+
+# Generated Windows PE resources (scripts/gen-winres.ps1): per-build, never
+# committed, removed again by scripts/build-agent-release.ps1.
+rsrc_windows_*.syso
+
+
+# Test / coverage
+TestResults/
+coverage/
+*.coverage
+
+# Logs & temp
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+
+# Local DB scratch
+db/_local/
+*.bak
+
+# Tooling caches
+.ruff_cache/
+
+# Node (if UI tooling appears)
+node_modules/
+dist/
+.turbo/
+
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Agent host credentials (AGENT_KEY_FILE)
+agent.key
+*.agent.key
+
+# Release signing keys (scripts/selfupdate-sign -keygen, selfupdate-keygen)
+self-update.key
+*.self-update.key
+.release-keys/
+
+.keepalive.pid

@@ -1,0 +1,3451 @@
+openapi: 3.0.3
+info:
+  title: Relando Server Engine API
+  version: 0.5.0
+  description: >
+    Additive contract for the Relando Server Engine. Agents report state and
+    obtain plans with Bearer machine keys; the Portal consumes fleet projections
+    and control endpoints through an HttpOnly session cookie. OIDC operator
+    JWTs remain supported as Bearer credentials. Predicate documents use schema
+    v2: recursive all/any/not nodes with three-valued fail-closed evaluation.
+servers:
+  - url: /api/rm/v1
+security:
+  - bearerAuth: []
+  - sessionCookie: []
+paths:
+  /healthz:
+    get:
+      summary: Liveness probe (unauthenticated)
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            text/plain:
+              schema: { type: string, example: ok }
+  /me:
+    get:
+      summary: Inspect caller identity, effective roles, and auth mode
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MeResponse' }
+        '401':
+          description: Unauthorized
+  /auth/config:
+    get:
+      summary: Public Portal auth configuration
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthConfig' }
+  /auth/lab:
+    post:
+      summary: Validate the shared lab key and create an HttpOnly Portal session
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LabLoginRequest' }
+      responses:
+        '200':
+          description: Session created; Set-Cookie rm_session + rm_csrf
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LabLoginResponse' }
+        '400':
+          description: Lab login disabled or invalid request
+        '401':
+          description: Invalid lab key
+  /auth/login:
+    get:
+      summary: Start the OIDC authorization code + PKCE flow
+      security: []
+      parameters:
+        - in: query
+          name: next
+          schema: { type: string }
+      responses:
+        '302':
+          description: Redirect to the identity provider
+  /auth/callback:
+    get:
+      summary: OIDC callback — validate state/nonce, exchange code, create session
+      security: []
+      parameters:
+        - in: query
+          name: code
+          schema: { type: string }
+        - in: query
+          name: state
+          schema: { type: string }
+      responses:
+        '302':
+          description: Redirect to the Portal (session cookie set)
+  /auth/logout:
+    post:
+      summary: Revoke the Portal session and clear cookies
+      responses:
+        '204':
+          description: Signed out
+        '401':
+          description: Unauthorized
+  /artifacts:
+    post:
+      summary: Upload content-addressed artifact (executor, pack, or delivery blob)
+      parameters:
+        - in: query
+          name: kind
+          schema: { type: string, enum: [delivery, executor, extension_pack, other] }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        '201':
+          description: Stored
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ArtifactUploadResponse' }
+  /artifacts/{contentHash}:
+    get:
+      summary: Download artifact bytes by content hash (or 307 redirect to presigned object-store URL)
+      parameters:
+        - in: path
+          name: contentHash
+          required: true
+          schema: { type: string }
+        - in: query
+          name: presign
+          required: false
+          description: Request a 307 redirect to a short-lived presigned object-store GET URL when supported
+          schema: { type: boolean }
+      responses:
+        '200':
+          description: Octet stream
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '307':
+          description: Redirect to presigned object-store URL
+        '404':
+          description: Not found
+  /artifacts/{contentHash}/blob:
+    get:
+      summary: Canonical blob download alias for content-addressed artifacts
+      parameters:
+        - in: path
+          name: contentHash
+          required: true
+          schema: { type: string }
+        - in: query
+          name: presign
+          required: false
+          schema: { type: boolean }
+      responses:
+        '200':
+          description: Octet stream
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '307':
+          description: Redirect to presigned object-store URL
+        '404':
+          description: Not found
+  /executors:
+    post:
+      summary: Publish immutable executor (or pack) asset registry row
+      description: >
+        For ext.* assets with format archive the referenced blob must be a valid
+        relando.ext/v1 pack bundle (at most 64 MiB). The validated manifest and
+        provides index are stored in the same transaction. Invalid bundles and
+        exec.* archives are rejected with 422 before any row is written.
+        An optional signature object may accompany an ext.* archive publish; it
+        is an Ed25519 detached signature over the canonical pack message
+        (relando.ext/v1, pack id, rev, lowercase content hash). When the Engine
+        runs with ENGINE_PACK_TRUST set, the signature is required and verified
+        against that host-local trust store, and an invalid or missing signature
+        is rejected with 422. When ENGINE_PACK_TRUST is unset the signature is
+        stored when supplied but not required. A signature on a non-archive
+        publish is rejected.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ExecutorAssetPublish' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExecutorAsset' }
+        '409':
+          description: Immutable (id, rev) conflict with different contentHash
+        '422':
+          description: Invalid pack bundle, exec.* archive, or referenced contentHash missing in artifact store
+  /executors/{executorId}/revs/{rev}:
+    get:
+      summary: Resolve executor id+rev to content hash
+      parameters:
+        - in: path
+          name: executorId
+          required: true
+          schema: { type: string }
+        - in: path
+          name: rev
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExecutorAsset' }
+        '404':
+          description: Not found
+  /catalog/entries:
+    get:
+      summary: List CatalogEntry
+      parameters:
+        - in: query
+          name: family
+          schema: { type: string }
+        - in: query
+          name: includeDisabled
+          schema: { type: boolean }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CatalogEntry' }
+    post:
+      summary: Publish new entry or new rev
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CatalogEntryPublish' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CatalogEntry' }
+        '409':
+          description: Collision or immutable (entryId, rev) already published
+        '422':
+          description: Referenced artifact contentHash missing in store
+  /catalog/entries/preview:
+    post:
+      summary: Dry-run fleet impact preview for a candidate CatalogEntry before publishing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CatalogEntryPublish' }
+      responses:
+        '200':
+          description: Fleet simulation preview
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FleetPreviewResult' }
+  /catalog/entries/{entryId}/revs/{rev}/disable:
+    post:
+      summary: Disable a published CatalogEntry revision (audited rollback action)
+      parameters:
+        - in: path
+          name: entryId
+          required: true
+          schema: { type: string }
+        - in: path
+          name: rev
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Disabled
+  /vocabulary:
+    get:
+      summary: Active signed vocabulary revision (C5b diagnostics)
+      description: >
+        The active control-plane catalog revision as a canonical document plus a
+        detached Ed25519 signature over the domain-separated vocabulary digest
+        (relando.vocabulary/v1). Requires a configured Engine signing key; an
+        unsigned document is never served.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VocabularyDocument' }
+        '503':
+          description: Vocabulary signing is not configured (fail-closed)
+  /vocabulary/{digest}:
+    get:
+      summary: Any retained signed vocabulary revision by digest (C5b)
+      description: >
+        Serves a retained revision even after a newer one is active, so a plan
+        or lock built on revision R still resolves. Unknown digests are 404 and
+        a stored non-canonical row is 422; the Agent rejects the whole document
+        and keeps its last known good revision.
+      parameters:
+        - in: path
+          name: digest
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VocabularyDocument' }
+        '404':
+          description: Unknown digest
+        '422':
+          description: Stored row is not canonical (never served)
+        '503':
+          description: Vocabulary signing is not configured (fail-closed)
+  /catalog/revisions:
+    get:
+      summary: List retained parameter catalog revisions (metadata only, newest first)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CatalogRevisionSummary' }
+  /catalog/revisions/{digest}:
+    get:
+      summary: One parameter catalog revision with its canonical document
+      parameters:
+        - in: path
+          name: digest
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CatalogRevisionDetail' }
+        '404':
+          description: Unknown digest
+        '422':
+          description: Stored row is not the canonical form of its digest (never served as vocabulary)
+  /catalog/revisions/{digest}/activate:
+    post:
+      summary: Make a retained revision the serving catalog (RoleAdmin, audited rollback)
+      parameters:
+        - in: path
+          name: digest
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Activated; the fleet snapshot is invalidated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CatalogRevisionActivation' }
+        '403':
+          description: Admin role required
+        '404':
+          description: Unknown digest
+        '422':
+          description: Stored row is not the canonical form of its digest (never activated)
+  /catalog/admissions:
+    get:
+      summary: List parameter admission records (queue) filtered by state, owner, or parameter
+      parameters:
+        - in: query
+          name: state
+          schema: { type: string }
+        - in: query
+          name: owner
+          schema: { type: string }
+        - in: query
+          name: parameter
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ParameterAdmission' }
+        '400':
+          description: Unknown admission state
+        '403':
+          description: Human publish or admin role required (machine keys are denied)
+  /catalog/admissions/{parameterId}/{schemaVersion}:
+    get:
+      summary: One parameter admission with provider edges, used-by, and the audit trail
+      parameters:
+        - in: path
+          name: parameterId
+          required: true
+          schema: { type: string }
+        - in: path
+          name: schemaVersion
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdmissionDetail' }
+        '403':
+          description: Human publish or admin role required (machine keys are denied)
+        '404':
+          description: Unknown admission record
+  /catalog/admissions/{parameterId}/{schemaVersion}/transition:
+    post:
+      summary: Apply one admission transition (owner gate, audited; retire requires the impact digest)
+      parameters:
+        - in: path
+          name: parameterId
+          required: true
+          schema: { type: string }
+        - in: path
+          name: schemaVersion
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdmissionTransitionRequest' }
+      responses:
+        '200':
+          description: Transition committed; a revision change is appended and activated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdmissionTransitionResult' }
+        '403':
+          description: Owner gate refused (owner-required) or role refused
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdmissionError' }
+        '404':
+          description: Unknown admission record
+        '409':
+          description: contract-immutable, invalid-transition, or admission-incomplete
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdmissionError' }
+        '422':
+          description: owner-invalid, impact-required (carries the impact and its digest), or impact-stale
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdmissionError' }
+  /catalog/proposals:
+    post:
+      summary: Propose a parameter contract (operator; publish role, never a machine key)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdmissionProposalRequest' }
+      responses:
+        '201':
+          description: Proposal recorded in state proposed (or a pending proposal amended)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ParameterAdmission' }
+        '403':
+          description: Human publish or admin role required (machine keys are denied)
+        '409':
+          description: contract-immutable or invalid-transition (a new schemaVersion is required)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdmissionError' }
+        '422':
+          description: contract-invalid, owner-invalid, or owner-required
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdmissionError' }
+  /catalog/providers/{parameterId}/{schemaVersion}/{packId}/{rev}/transition:
+    post:
+      summary: Admit or revoke one provider edge (owner gate, audited)
+      parameters:
+        - in: path
+          name: parameterId
+          required: true
+          schema: { type: string }
+        - in: path
+          name: schemaVersion
+          required: true
+          schema: { type: integer }
+        - in: path
+          name: packId
+          required: true
+          schema: { type: string }
+        - in: path
+          name: rev
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProviderTransitionRequest' }
+      responses:
+        '200':
+          description: Provider edge transitioned
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProviderAdmission' }
+        '403':
+          description: Owner gate refused (owner-required) or role refused
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdmissionError' }
+        '404':
+          description: Unknown parameter or provider admission record
+        '409':
+          description: invalid-transition
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdmissionError' }
+  /releases:
+    get:
+      summary: List Releases
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ReleaseSummary' }
+    post:
+      summary: Open Release
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReleaseCreate' }
+      responses:
+        '201':
+          description: Created
+  /releases/preview:
+    post:
+      summary: Dry-run fleet rollout preview for a candidate Release before opening
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReleaseCreate' }
+      responses:
+        '200':
+          description: Fleet simulation preview
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FleetPreviewResult' }
+  /releases/{releaseId}:
+    get:
+      summary: Release detail + requirements
+      parameters:
+        - $ref: '#/components/parameters/releaseId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReleaseDetail' }
+  /releases/{releaseId}/flow:
+    get:
+      summary: Release rollout flow, stock, and regressions (O3)
+      description: >
+        Release-scoped rollout telemetry over UTC calendar days. `stock` counts
+        the current Fleet projection by state for the release; `flow` is a
+        dense, chronological series of exactly `days` days (zero-filled);
+        `regressions` lists newest-first every satisfied -> non-satisfied
+        transition in the window. Read-only: the transition ledger is written
+        only by the per-host /due and state-report paths.
+      parameters:
+        - $ref: '#/components/parameters/releaseId'
+        - in: query
+          name: days
+          description: Window length in UTC days (1-90; default 14).
+          schema: { type: integer, minimum: 1, maximum: 90, default: 14 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReleaseFlow' }
+        '400':
+          description: Invalid days, or an unknown/closed release (same fail-closed answer as the per-host `?release=` drill-down)
+  /releases/{releaseId}/policy:
+    patch:
+      summary: Update rollout policy (canary/fleetCap and O4 pacing/retry) of an open Release without changing releaseId
+      parameters:
+        - $ref: '#/components/parameters/releaseId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReleasePolicyPatch' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReleaseDetail' }
+        '422':
+          description: A policy field is out of range or not an integer
+  /releases/{releaseId}/pacing:
+    get:
+      summary: Release pacing gauge (start budget, deferred and backoff hosts, next window)
+      parameters:
+        - $ref: '#/components/parameters/releaseId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReleasePacingGauge' }
+        '400':
+          description: Unknown or closed release
+  /releases/{releaseId}/close:
+    post:
+      summary: Close Release
+      parameters:
+        - $ref: '#/components/parameters/releaseId'
+      responses:
+        '200':
+          description: Closed
+  /releases/{releaseId}/supply-lock/resolve:
+    post:
+      summary: Clear the stored release supply lock (explicit re-resolution)
+      parameters:
+        - $ref: '#/components/parameters/releaseId'
+      responses:
+        '200':
+          description: Cleared; the next /due re-resolves the lock
+  /hosts/{hostId}/keys:
+    get:
+      summary: List per-host machine key metadata (no secrets)
+      parameters:
+        - $ref: '#/components/parameters/hostId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/HostKeyInfo' }
+    post:
+      summary: Issue a per-host machine key (plaintext token returned once)
+      parameters:
+        - $ref: '#/components/parameters/hostId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                label: { type: string }
+      responses:
+        '201':
+          description: Key issued
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostKeyIssued' }
+  /hosts/{hostId}/keys/rotate:
+    post:
+      summary: Rotate a host key with an overlap grace window
+      parameters:
+        - $ref: '#/components/parameters/hostId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HostKeyRotateRequest' }
+      responses:
+        '200':
+          description: New key issued; old key retires after graceSeconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostKeyIssued' }
+        '404':
+          description: Target key not found
+  /hosts/{hostId}/keys/{keyId}/revoke:
+    post:
+      summary: Revoke a host key immediately
+      parameters:
+        - $ref: '#/components/parameters/hostId'
+        - in: path
+          name: keyId
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Revoked
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string }
+                  keyId: { type: string }
+        '404':
+          description: Key not found
+  /hosts/{hostId}/state:
+    get:
+      summary: Read latest ObservedState (server view)
+      parameters:
+        - $ref: '#/components/parameters/hostId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ObservedState' }
+        '404':
+          description: Host has no reported state
+    put:
+      summary: Report ObservedState from Agent
+      parameters:
+        - $ref: '#/components/parameters/hostId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ObservedState' }
+      responses:
+        '204':
+          description: Accepted
+  /hosts/{hostId}/health:
+    get:
+      summary: Read the latest Agent health heartbeat and derived liveness (O5)
+      description: >
+        Returns the latest health row plus the derived liveness. A host that has
+        never sent a heartbeat is a 200 with null fields and `unknown`/`never`
+        liveness, so the Portal can explain the gap instead of showing an error.
+      parameters:
+        - $ref: '#/components/parameters/hostId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostHealth' }
+        '404':
+          description: Host not found
+    post:
+      summary: Agent health heartbeat (O5, machine auth)
+      description: >
+        Upserts the latest health row. The heartbeat is separate from
+        ObservedState and must not be blocked by execution. Payload cap 8 KiB,
+        rate limit 1/5s per host; no audit event per heartbeat.
+      parameters:
+        - $ref: '#/components/parameters/hostId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HealthHeartbeat' }
+      responses:
+        '200':
+          description: Accepted
+        '400':
+          description: Invalid payload (fail-closed)
+        '429':
+          description: Rate limited
+  /hosts/{hostId}/jobs/{jobId}/progress:
+    post:
+      summary: Report step-level InstallJob progress (O5, machine auth)
+      description: >
+        Idempotent last-write-wins. stepIndex is 1-based (A5) and must be within
+        1..stepTotal; pct is optional 0..100. Progress after a terminal state is
+        acknowledged but ignored. Rate limit 1/2s per job.
+      parameters:
+        - $ref: '#/components/parameters/hostId'
+        - name: jobId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JobProgress' }
+      responses:
+        '200':
+          description: Accepted
+        '400':
+          description: Invalid step/pct or unknown job (fail-closed)
+        '429':
+          description: Rate limited
+  /hosts/{hostId}/self-update:
+    get:
+      summary: Latest Agent self-update status and evidence (O6)
+      description: >
+        Returns the newest OpsJob whose executor is exec.self_update, with the
+        operator-facing phase (staged|applying|healthy|rolled-back|failed) and
+        the bounded evidence URI. A host with no self-update is 404.
+      parameters:
+        - $ref: '#/components/parameters/hostId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SelfUpdateStatus' }
+        '404':
+          description: No self-update recorded for this host
+    post:
+      summary: Stage a signed Agent self-update (O6, ops/admin)
+      description: >
+        Creates an OpsJob with executorRef exec.self_update. The Agent verifies
+        the detached Ed25519 signature against the existing AGENT_PACK_TRUST
+        before stopping the service; it never uninstalls it. A missing
+        signature, hash, or blob is rejected (fail-closed).
+      parameters:
+        - $ref: '#/components/parameters/hostId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SelfUpdateRequest' }
+      responses:
+        '201':
+          description: Self-update staged
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [opsId, phase]
+                properties:
+                  opsId: { type: string, format: uuid }
+                  phase: { type: string }
+        '400':
+          description: Invalid request (fail-closed)
+        '422':
+          description: Artifact blob not found
+  /hosts/{hostId}/observations:
+    post:
+      summary: Report per-parameter observations from the Agent probe runtime (D6)
+      parameters:
+        - $ref: '#/components/parameters/hostId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ObservationReport' }
+      responses:
+        '200':
+          description: Accepted (possibly with rejected items)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ObservationReportResponse' }
+        '409':
+          description: Vocabulary or supply-lock mismatch (fail-closed)
+        '422':
+          description: All observations rejected
+  /hosts/{hostId}/parameters:
+    get:
+      summary: Per-parameter coverage and freshness for one host (C2/C6 partial)
+      parameters:
+        - $ref: '#/components/parameters/hostId'
+        - name: release
+          in: query
+          required: false
+          description: >
+            Operator drill-down override: evaluate the host against this open
+            release instead of the deterministic per-host selection. The
+            drill-down is read-only: it never writes the host supply lock and
+            never syncs install jobs. An empty value means no override; a
+            non-empty invalid, unknown or closed release is a 400 (fail closed,
+            no silent fallback). The Agent never sends it.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostParameters' }
+  /hosts/{hostId}/due:
+    get:
+      summary: Due candidates / jobs for host (server view)
+      parameters:
+        - $ref: '#/components/parameters/hostId'
+        - name: release
+          in: query
+          required: false
+          description: >
+            Operator drill-down override: evaluate the host against this open
+            release instead of the deterministic per-host selection. The
+            drill-down is read-only: it never writes the host supply lock and
+            never syncs install jobs. An empty value means no override; a
+            non-empty invalid, unknown or closed release is a 400 (fail closed,
+            no silent fallback). The Agent never sends it.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DueBundle' }
+  /hosts/{hostId}/history:
+    get:
+      summary: Host history — install/ops jobs (terminal included) + audit events
+      description: >
+        Diagnosis drill-down: what happened to this host and why — failed and
+        succeeded jobs with exit codes, ops jobs with evidence, and the audit
+        trail touching the host, its install jobs and its ops jobs.
+      parameters:
+        - $ref: '#/components/parameters/hostId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostHistory' }
+  /hosts/{hostId}/transitions:
+    get:
+      summary: Host Fleet-state transitions (O3, newest first)
+      description: >
+        The append-only Fleet-state transition ledger for one host. A row is
+        recorded only when the projected state changes; reason-only changes do
+        not append. Read-only.
+      parameters:
+        - $ref: '#/components/parameters/hostId'
+        - in: query
+          name: limit
+          description: Newest rows to return (default 50, capped at 200).
+          schema: { type: integer, minimum: 1, default: 50 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostTransitions' }
+        '400':
+          description: Invalid limit
+  /hosts/{hostId}/operator-actions:
+    get:
+      summary: Operator intents for one host (RoleFleet or machine)
+      parameters:
+        - $ref: '#/components/parameters/hostId'
+        - in: query
+          name: limit
+          description: Newest-first limit (default 50, max 200).
+          schema: { type: integer, minimum: 1, maximum: 200 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/OperatorAction' }
+  /hosts/{hostId}/overrides:
+    post:
+      summary: Store an O4 admission override for the host's selected open release (RoleOps/RoleAdmin)
+      parameters:
+        - $ref: '#/components/parameters/hostId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HostOverrideCreate' }
+      responses:
+        '200':
+          description: Stored (intent completed immediately with outcome=stored)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostOverride' }
+        '422':
+          description: Invalid kind, empty reason, or a non-future expiry
+  /hosts/{hostId}/overrides/{kind}:
+    delete:
+      summary: Remove one O4 admission override (RoleOps/RoleAdmin)
+      parameters:
+        - $ref: '#/components/parameters/hostId'
+        - in: path
+          name: kind
+          required: true
+          schema: { type: string, enum: [pacing, backoff, fleetCap, canary] }
+        - in: query
+          name: release
+          description: Optional release id; defaults to the host's selected open release.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Removed (deleted=false when no such override existed)
+  /hosts/{hostId}/plan/confirm:
+    post:
+      summary: Confirm the host's current gated plan (P14 strict plan-level confirmation)
+      parameters:
+        - $ref: '#/components/parameters/hostId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PlanConfirmRequest' }
+      responses:
+        '200':
+          description: Confirmed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PlanConfirmResponse' }
+  /hosts/{hostId}/jobs/{jobId}/transitions:
+    post:
+      summary: InstallJob transition (idempotent on transitionId)
+      parameters:
+        - $ref: '#/components/parameters/hostId'
+        - $ref: '#/components/parameters/jobId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JobTransition' }
+      responses:
+        '200':
+          description: OK
+  /hosts/{hostId}/jobs/{jobId}/confirm:
+    post:
+      summary: Confirm interactive plan/job → queued
+      parameters:
+        - $ref: '#/components/parameters/hostId'
+        - $ref: '#/components/parameters/jobId'
+      responses:
+        '200':
+          description: Queued
+  /ops:
+    get:
+      summary: List recent OpsJobs (newest first)
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/OpsJob' }
+    post:
+      summary: Create OpsJob
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OpsJobCreate' }
+      responses:
+        '201':
+          description: Created
+  /ops/{opsId}:
+    get:
+      summary: OpsJob status + evidence
+      parameters:
+        - $ref: '#/components/parameters/opsId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OpsJob' }
+  /ops/{opsId}/transition:
+    post:
+      summary: Transition OpsJob state (Agent report)
+      parameters:
+        - $ref: '#/components/parameters/opsId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [toState]
+              properties:
+                toState:
+                  type: string
+                  enum: [queued, installing, succeeded, failed, cancelled]
+                evidenceUri: { type: string, nullable: true }
+      responses:
+        '200':
+          description: OK
+  /extensions:
+    get:
+      summary: Extension Gallery index (ext.* assets + pin state)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ExtensionGalleryRow' }
+  /extensions/{packId}/pin:
+    put:
+      summary: Pin pack rev and enable/disable for the fleet (ADR-0007 Gallery)
+      parameters:
+        - in: path
+          name: packId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ExtensionPinUpsert' }
+      responses:
+        '200':
+          description: Pinned
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExtensionPin' }
+        '400':
+          description: Invalid pin or missing registry asset
+        '422':
+          description: Referenced pack blob missing in artifact store
+  /extensions/{packId}/revs/{rev}/admission:
+    get:
+      summary: Read-only pin admission assessment for one pack rev (C5/M5)
+      description: >
+        Applies the same decision as the pin gate so the Portal can show the
+        disabled reason (`no-admitted-edge`) before a write. Never writes and
+        never admits an edge.
+      parameters:
+        - in: path
+          name: packId
+          required: true
+          schema: { type: string }
+        - in: path
+          name: rev
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExtensionAdmissionAssessment' }
+        '403':
+          description: Fleet, publish, or admin role required
+  /parameters:
+    get:
+      summary: Canonical parameter catalog (C1, read-only)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ParameterCatalog' }
+  /fleet:
+    get:
+      summary: Fleet projection for Portal reporting
+      parameters:
+        - in: query
+          name: releaseId
+          description: >
+            Release-scoped view. Rows report how each host relates to this
+            release; `releaseId` is omitted from rows because a filtered view is
+            not the per-host selection.
+          schema: { type: string, format: uuid }
+        - in: query
+          name: state
+          description: >
+            Optional comma-separated FleetView state filter (for example
+            `collecting` or `collecting,ineligible`). An unknown state is a 400.
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FleetSnapshot' }
+  /fleet/confirm:
+    post:
+      summary: Batch-confirm pending plans across selected hosts (RoleOps)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BatchConfirmRequest' }
+      responses:
+        '200':
+          description: Confirmed (or a dry-run preview)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BatchConfirmResponse' }
+  /operator-actions:
+    get:
+      summary: List operator intents (RoleFleet)
+      parameters:
+        - in: query
+          name: status
+          description: Optional status filter (open, acknowledged, completed, failed, expired, cancelled).
+          schema: { type: string }
+        - in: query
+          name: hostId
+          description: Optional host subject filter.
+          schema: { type: string }
+        - in: query
+          name: releaseId
+          description: Optional release filter (matches the intent payload releaseId).
+          schema: { type: string }
+        - in: query
+          name: limit
+          description: Newest-first limit (default 50, max 200).
+          schema: { type: integer, minimum: 1, maximum: 200 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/OperatorAction' }
+  /operator-actions/{actionId}:
+    get:
+      summary: Get one operator intent (RoleFleet)
+      parameters:
+        - in: path
+          name: actionId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OperatorAction' }
+        '404':
+          description: Unknown action id
+  /notifications:
+    get:
+      summary: List durable operator notifications (RoleFleet)
+      description: >
+        Newest first. Notifications are generated only on a transition into
+        attention (O7); an unacked row absorbs repeats, and a condition that
+        clears and recurs after an ack creates a new row. Expired rows are
+        hidden.
+      parameters:
+        - in: query
+          name: unacked
+          description: When 1/true, list only unacknowledged notifications.
+          schema: { type: string, enum: ['0', '1', 'true', 'false'] }
+        - in: query
+          name: limit
+          description: Newest-first limit (default 50, max 200).
+          schema: { type: integer, minimum: 1, maximum: 200 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Notification' }
+        '400':
+          description: Invalid unacked/limit
+  /notifications/unacked-count:
+    get:
+      summary: Unacked notification count for the Portal bell (RoleFleet)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationCount' }
+  /notifications/ack-all:
+    post:
+      summary: Ack every unacked notification (RoleOps; admin implies ops)
+      description: >
+        First ack wins: an already acked row keeps its original ackedBy/ackedAt.
+        One bounded notification.ack-all audit event records the actor and the
+        number of rows changed.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationAckAll' }
+  /notifications/{notificationId}/ack:
+    post:
+      summary: Ack one notification (RoleOps; first ack wins)
+      description: >
+        Durable and first-wins (A3). The first ack records the operator and
+        writes one notification.ack audit event; a later ack returns the original
+        record with acked=false and writes no event. A missing or expired row is
+        404.
+      parameters:
+        - in: path
+          name: notificationId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationAck' }
+        '404':
+          description: Unknown or expired notification
+  /fleet/stream:
+    get:
+      summary: Live fleet projection (SSE, periodic snapshots)
+      parameters:
+        - in: query
+          name: releaseId
+          schema: { type: string, format: uuid }
+        - in: query
+          name: state
+          description: Optional comma-separated FleetView state filter (same as GET /fleet).
+          schema: { type: string }
+        - in: query
+          name: ticket
+          description: Short-lived signed ticket from POST /fleet/ticket (EventSource cannot send Authorization headers)
+          schema: { type: string }
+      responses:
+        '200':
+          description: text/event-stream of FleetSnapshot data frames
+          content:
+            text/event-stream:
+              schema: { $ref: '#/components/schemas/FleetSnapshot' }
+  /fleet/ticket:
+    post:
+      summary: Issue a short-lived signed SSE query ticket (RoleFleet)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FleetTicket' }
+        '401':
+          description: Unauthorized
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: >
+        Per-host machine key (rmk_...), shared lab key, or OIDC operator JWT.
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: rm_session
+      description: >
+        HttpOnly Portal session cookie; unsafe methods also require the
+        X-Relando-CSRF double-submit header.
+  parameters:
+    releaseId:
+      name: releaseId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    hostId:
+      name: hostId
+      in: path
+      required: true
+      schema: { type: string }
+    jobId:
+      name: jobId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    opsId:
+      name: opsId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  schemas:
+    MeResponse:
+      type: object
+      required: [subject, actor, roles, machine, authMode, via]
+      properties:
+        subject: { type: string }
+        actor: { type: string }
+        roles:
+          type: array
+          items: { type: string, enum: [fleet, publish, ops, admin] }
+        machine: { type: boolean }
+        authMode:
+          type: string
+          enum: [lab-key, oidc]
+        via:
+          type: string
+          enum: [bearer, session, ticket]
+        hostId: { type: string }
+        csrfToken: { type: string }
+        catalogOwner:
+          type: boolean
+          description: >
+            True when the identity may decide seat-owned admissions (admin or a
+            subject in ENGINE_CATALOG_OWNERS). The seat part of the admission
+            owner gate; a user:<subject> owner is matched against the subject.
+    AuthConfig:
+      type: object
+      required: [mode, loginPath, labLoginEnabled]
+      properties:
+        mode:
+          type: string
+          enum: [lab-key, oidc]
+        issuer: { type: string }
+        loginPath: { type: string }
+        labLoginEnabled: { type: boolean }
+    LabLoginRequest:
+      type: object
+      required: [apiKey]
+      properties:
+        apiKey: { type: string }
+        role:
+          type: string
+          enum: [fleet, publish, ops, admin]
+    LabLoginResponse:
+      type: object
+      required: [subject, actor, roles, authMode, via]
+      properties:
+        subject: { type: string }
+        actor: { type: string }
+        roles:
+          type: array
+          items: { type: string, enum: [fleet, publish, ops, admin] }
+        authMode: { type: string, enum: [lab-key] }
+        via: { type: string, enum: [session] }
+    HostKeyInfo:
+      type: object
+      required: [keyId, hostId, createdAt, createdBy, state]
+      properties:
+        keyId: { type: string }
+        hostId: { type: string }
+        label: { type: string }
+        createdAt: { type: string, format: date-time }
+        createdBy: { type: string }
+        retireAfter: { type: string, format: date-time }
+        revokedAt: { type: string, format: date-time }
+        lastUsedAt: { type: string, format: date-time }
+        state:
+          type: string
+          enum: [active, retiring, expired, revoked]
+    HostKeyIssued:
+      type: object
+      required: [keyId, hostId, token, createdAt]
+      properties:
+        keyId: { type: string }
+        hostId: { type: string }
+        token:
+          type: string
+          description: Plaintext rmk_ credential returned exactly once.
+        label: { type: string }
+        createdAt: { type: string, format: date-time }
+        graceSeconds: { type: integer }
+        retiredKeyIds:
+          type: array
+          items: { type: string }
+    HostKeyRotateRequest:
+      type: object
+      properties:
+        graceSeconds:
+          type: integer
+          minimum: 0
+          maximum: 86400
+        keyId:
+          type: string
+          description: Operator rotation target; omitted retires all active keys.
+    ArtifactUploadResponse:
+      type: object
+      required: [contentHash, storageUri, downloadUri, size]
+      properties:
+        contentHash: { type: string }
+        storageUri: { type: string }
+        downloadUri: { type: string }
+        size: { type: integer }
+    CatalogEntry:
+      type: object
+      required: [entryId, rev, family, whenDoc, startMode, executorRef]
+      properties:
+        entryId: { type: string }
+        rev: { type: integer }
+        family: { type: string }
+        whenDoc:
+          type: object
+          additionalProperties: true
+          description: >
+            Predicate expression (schema v2): a comparison clause
+            ({dim, op, value}), or a recursive boolean node {all: [...]},
+            {any: [...]}, {not: {...}}. The legacy root {all, any} keeps its
+            v1 meaning. Unknown keys, dims, and ops fail closed (P9).
+        requiresDoc:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: >
+            Predicate expression (schema v2) that must hold before the entry
+            applies. Positive entryApplied dependencies are pulled transitively;
+            clauses under `not` are polarity-aware.
+        advancesDoc: { type: object, nullable: true, additionalProperties: true }
+        schemaVersion:
+          type: integer
+          description: Predicate grammar version (2 = recursive all/any/not with tri-state evaluation).
+        offerMode:
+          type: string
+          enum: [always, when_required, campaign_only]
+          default: always
+        startMode:
+          type: string
+          enum: [interactive, unattended, unattended_after_confirm]
+        priority: { type: integer }
+        artifactUri: { type: string, nullable: true }
+        contentHash: { type: string, nullable: true }
+        executorRef:
+          $ref: '#/components/schemas/ExecutorRef'
+        paramsDoc:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: Non-secret CatalogEntry param overrides (ADR-0007)
+        ownership: { type: string, nullable: true }
+        replaces: { type: array, items: { type: string } }
+        isDisabled: { type: boolean }
+        publishedAt: { type: string, format: date-time }
+        publishedBy: { type: string, nullable: true }
+    ExecutorRef:
+      type: object
+      required: [id, rev]
+      description: Reference to an executor asset (core exec.* or ext.publisher.pack:engineId)
+      properties:
+        id:
+          type: string
+          description: Executor asset id
+          examples: [exec.statement_batch]
+        rev:
+          type: integer
+          minimum: 0
+    CatalogEntryPublish:
+      allOf:
+        - $ref: '#/components/schemas/CatalogEntry'
+        - type: object
+          properties:
+            publishedBy: { type: string }
+    ReleaseSummary:
+      type: object
+      required: [releaseId, label, openedAt]
+      properties:
+        releaseId: { type: string, format: uuid }
+        label: { type: string }
+        openedAt: { type: string, format: date-time }
+        closedAt: { type: string, format: date-time, nullable: true }
+        policyDoc: { type: object, nullable: true, additionalProperties: true }
+        entryIds:
+          type: array
+          items: { type: string }
+    ReleaseRequirementItem:
+      type: object
+      properties:
+        predicateDoc: { type: object, additionalProperties: true }
+        label: { type: string }
+        catalogEntryId: { type: string, nullable: true }
+    ReleaseCreate:
+      type: object
+      required: [label, requirements]
+      properties:
+        label: { type: string }
+        createdBy: { type: string }
+        policyDoc: { type: object, nullable: true, additionalProperties: true }
+        requirements:
+          type: array
+          description: Campaign pieces; either catalogEntryId (kind=entry) or a predicateDoc requirement.
+          items: { $ref: '#/components/schemas/ReleaseRequirementItem' }
+    ReleasePolicy:
+      type: object
+      description: >
+        Release policyDoc evaluated by the Engine. Absent fields take their
+        documented default (canaryPercent 100, retryBackoffSeconds 900,
+        maxAttempts 5, other pacing fields 0 = unlimited/none). The reporting
+        day is UTC and maxStartsPerHour is a trailing 60 minutes, not a clock
+        hour. Retries do not consume the start budgets (D5).
+      properties:
+        canaryPercent: { type: integer, minimum: 1, maximum: 100 }
+        fleetCap:
+          type: integer
+          minimum: 0
+          description: Wave blast-radius cap; 0 = unlimited.
+        maxStartsPerDay:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          description: First starts per UTC reporting day; 0 = unlimited.
+        maxStartsPerHour:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          description: First starts in the trailing 60 minutes; 0 = unlimited.
+        cooldownSeconds:
+          type: integer
+          minimum: 0
+          maximum: 86400
+          description: Validated and exposed for operators; v1 admission uses retryBackoffSeconds.
+        retryBackoffSeconds:
+          type: integer
+          minimum: 0
+          maximum: 86400
+          description: Fixed delay after a failed attempt; 0 = immediate.
+        maxAttempts:
+          type: integer
+          minimum: 1
+          maximum: 20
+          description: Failed attempts before the terminal retry-exhausted admission reason.
+    ReleasePolicyPatch:
+      type: object
+      required: [policyDoc]
+      properties:
+        policyDoc: { $ref: '#/components/schemas/ReleasePolicy' }
+    ReleasePacingGauge:
+      type: object
+      description: >
+        O4 pacing gauge for one open release. startsToday/startsThisHour and
+        nextWindowAt are read from the database; deferredHosts/backoffHosts
+        count the fleet admission reasons (pacing/backoff) and may be at most
+        one fleet-snapshot interval old.
+      required: [releaseId, startsToday, startsThisHour, maxStartsPerDay, maxStartsPerHour, deferredHosts, backoffHosts]
+      properties:
+        releaseId: { type: string, format: uuid }
+        startsToday: { type: integer }
+        startsThisHour: { type: integer }
+        maxStartsPerDay: { type: integer }
+        maxStartsPerHour: { type: integer }
+        deferredHosts:
+          type: integer
+          description: Hosts whose current admission reason is `pacing`.
+        backoffHosts:
+          type: integer
+          description: Hosts whose current admission reason is `backoff`.
+        nextWindowAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: First instant the day/hour budget admits another start; null when no cap is exhausted.
+    HostOverrideCreate:
+      type: object
+      required: [kind, reason]
+      properties:
+        kind:
+          type: string
+          enum: [pacing, backoff, fleetCap, canary]
+        reason:
+          type: string
+          description: Operator explanation (required, max 1024 bytes), shown in Fleet and audit.
+        expiresAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Optional future expiry; an expired override is ignored by admission.
+        releaseId:
+          type: string
+          format: uuid
+          description: Optional disambiguator; defaults to the host's selected open release.
+    HostOverride:
+      type: object
+      required: [hostId, releaseId, kind, reason, createdBy, createdAt]
+      properties:
+        hostId: { type: string }
+        releaseId: { type: string, format: uuid }
+        kind:
+          type: string
+          enum: [pacing, backoff, fleetCap, canary]
+        reason: { type: string }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time, nullable: true }
+        actionId:
+          type: string
+          format: uuid
+          description: O1 host.override intent id when intents are enabled.
+    FleetPreviewHostSample:
+      type: object
+      required: [hostId, outcome]
+      properties:
+        hostId: { type: string }
+        outcome:
+          type: string
+          enum: [matching, blocked, satisfied, policy-excluded, unaffected]
+        reason: { type: string }
+        planSteps:
+          type: array
+          items: { type: string }
+        needsConfirm: { type: boolean }
+    FleetPreviewResult:
+      type: object
+      required: [totalHosts, matchingNow, blockedByRequires, needsConfirm, alreadySatisfied, policyExcluded, unaffected]
+      properties:
+        totalHosts: { type: integer }
+        matchingNow: { type: integer }
+        blockedByRequires: { type: integer }
+        needsConfirm: { type: integer }
+        alreadySatisfied: { type: integer }
+        policyExcluded: { type: integer }
+        unaffected: { type: integer }
+        warnings:
+          type: array
+          items: { type: string }
+        sampleHosts:
+          type: array
+          items: { $ref: '#/components/schemas/FleetPreviewHostSample' }
+    PlanConfirmRequest:
+      type: object
+      properties:
+        planDigest: { type: string }
+    PlanConfirmResponse:
+      type: object
+      required: [hostId, planDigest, jobsQueued]
+      properties:
+        hostId: { type: string }
+        planDigest: { type: string }
+        supplyLockDigest: { type: string }
+        jobsQueued: { type: integer }
+    BatchConfirmRequest:
+      type: object
+      required: [hostIds]
+      properties:
+        hostIds:
+          type: array
+          items: { type: string }
+          description: Host ids to preflight/confirm. The batch cap is 500 (400 above).
+        expectedDigests:
+          type: object
+          additionalProperties: { type: string }
+          description: >
+            Optional map hostId -> planDigest the operator saw. A mismatch is a
+            `plan-changed` skip (never a 409 and never a confirm, A9); the
+            single-host plan/confirm 409 is unchanged.
+        dryRun:
+          type: boolean
+          description: >
+            Preflight only: no intent, receipt, plan confirmation, or supply-lock
+            write. Returns `confirmable` and `skipped`.
+        idempotencyKey:
+          type: string
+          description: >
+            Optional server-validated key (max 200 bytes). Same key + same
+            canonical request hash returns the stored response; a different
+            hash is a 409. A body actor is ignored (requested_by is
+            server-derived, I9).
+    BatchConfirmSkip:
+      type: object
+      required: [hostId, reason]
+      properties:
+        hostId: { type: string }
+        reason:
+          type: string
+          enum: [host-not-found, no-plan, not-gated, already-confirmed, plan-changed, digest-missing, conflict]
+        currentDigest: { type: string }
+        expectedDigest: { type: string }
+        detail: { type: string }
+    BatchConfirmCandidate:
+      type: object
+      required: [hostId, planDigest, planLen]
+      properties:
+        hostId: { type: string }
+        planDigest: { type: string }
+        planLen: { type: integer }
+        releaseId: { type: string }
+    BatchConfirmResponse:
+      type: object
+      required: [confirmedHosts, jobsQueued]
+      properties:
+        batchId:
+          type: string
+          format: uuid
+          description: Groups the per-host plan.confirm intents and the idempotency receipt.
+        confirmedHosts:
+          type: array
+          items: { type: string }
+        jobsQueued: { type: integer }
+        skipped:
+          type: array
+          items: { $ref: '#/components/schemas/BatchConfirmSkip' }
+          description: Every host that was not confirmed, with a closed reason (never silent).
+        confirmable:
+          type: array
+          items: { $ref: '#/components/schemas/BatchConfirmCandidate' }
+          description: Dry-run preview of the hosts a real request would confirm.
+        dryRun: { type: boolean }
+        truncated:
+          type: boolean
+          description: The stored idempotency receipt was capped (8 KiB); per-host intent rows remain the source of truth.
+        idempotentReplay:
+          type: boolean
+          description: The response is the stored result of an earlier request with the same key and hash.
+    OperatorAction:
+      type: object
+      description: >
+        O1 operator intent (spec §4): a control record, not an execution gate.
+        It never changes planDigest/supplyLockDigest. resultDoc/payloadDoc are
+        capped at 8 KiB and redacted; they never contain secrets or observation
+        values (A7).
+      required: [actionId, kind, subjectKind, subjectId, requestedBy, requestedAt, status]
+      properties:
+        actionId: { type: string, format: uuid }
+        kind:
+          type: string
+          enum: [plan.confirm, job.cancel, job.retry, ops.dispatch, host.override]
+        subjectKind:
+          type: string
+          enum: [host, release, batch]
+        subjectId: { type: string }
+        batchId: { type: string, format: uuid }
+        requestedBy: { type: string, description: Server-derived authenticated subject (I9). }
+        requestedAt: { type: string, format: date-time }
+        expectedDigest: { type: string }
+        status:
+          type: string
+          enum: [open, acknowledged, completed, failed, expired, cancelled]
+        ackAt: { type: string, format: date-time }
+        completedAt: { type: string, format: date-time }
+        outcome:
+          type: string
+          enum: [queued, installing, succeeded, failed, stored, skipped, cancelled, expired]
+        reason: { type: string }
+        expiresAt: { type: string, format: date-time }
+        idempotencyKey: { type: string }
+        requestHash: { type: string }
+        resultDoc: { type: object, additionalProperties: true, nullable: true }
+        payloadDoc: { type: object, additionalProperties: true, nullable: true }
+    AppliedEntryRecord:
+      type: object
+      required: [entryId, rev]
+      properties:
+        entryId: { type: string }
+        rev: { type: integer }
+        contentHash: { type: string }
+        appliedAt: { type: string, format: date-time }
+        source:
+          type: string
+          enum: [agent, legacy-bridge]
+    Endpoint:
+      type: object
+      required: [endpointId, kind]
+      properties:
+        endpointId: { type: string }
+        kind: { type: string }
+        scope: { type: string }
+    KnownParameter:
+      type: object
+      required: [id, schemaVersion]
+      properties:
+        id: { type: string }
+        schemaVersion: { type: integer }
+    KnownParameters:
+      type: object
+      required: [parameters]
+      properties:
+        parameters:
+          type: array
+          description: >
+            Sorted (id, schemaVersion) contracts the probeApi 3 Agent can
+            resolve. In v1 the set is the embedded floor; C5b extends it with
+            verified signed supplements.
+          items: { $ref: '#/components/schemas/KnownParameter' }
+        truncated:
+          type: boolean
+          description: >
+            The set hit the 1024-pair cap and is incomplete. The Engine fences
+            every parameter that was not reported (conservative).
+    ObservedState:
+      type: object
+      required: [reportedAt]
+      properties:
+        reportedAt: { type: string, format: date-time }
+        dimensions: { type: object, additionalProperties: true }
+        appliedEntries:
+          type: array
+          items: { $ref: '#/components/schemas/AppliedEntryRecord' }
+        journalSource:
+          type: string
+          enum: [agent, legacy-bridge]
+        productsInstalled:
+          type: array
+          items: { type: string }
+        databaseIdentity: { type: string, nullable: true }
+        legacySqlNum: { type: integer, nullable: true }
+        legacyNetNum: { type: integer, nullable: true }
+        rebootPending: { type: boolean }
+        installingJobId: { type: string, format: uuid, nullable: true }
+        probeApi: { type: integer }
+        vocabularyVersion: { type: string }
+        knownParameters: { $ref: '#/components/schemas/KnownParameters' }
+        platform:
+          type: string
+          description: Host OS platform reported by the Agent (runtime.GOOS); platform-restricted providers fail closed when absent.
+        endpoints:
+          type: array
+          items: { $ref: '#/components/schemas/Endpoint' }
+    Parameter:
+      type: object
+      required: [id, displayName, schemaVersion, type, cardinality, scope, kind, sensitivity, owner, lifecycle, writeAuthority]
+      properties:
+        id: { type: string }
+        displayName: { type: string }
+        description: { type: string }
+        schemaVersion: { type: integer }
+        digestVersion:
+          type: integer
+          enum: [1, 2]
+          description: >
+            Contract digest algorithm. 1 (default, omitted) is the v1 contract
+            digest; 2 selects the v2 digest, which covers kind, unit and
+            constraints. Immutable per (id, schemaVersion).
+        type:
+          type: string
+          enum: [integer, version, string, boolean, enum, duration, json]
+        unit:
+          type: string
+          description: >
+            v1 free-text unit, or a UCUM code for a digestVersion 2 integer
+            contract. Semantic in v2 (part of the contract digest).
+        domain:
+          type: string
+          description: v1-only regex; a digestVersion 2 contract uses constraints.pattern instead.
+        constraints:
+          $ref: '#/components/schemas/ParameterConstraints'
+        conceptRefs:
+          type: array
+          maxItems: 16
+          items: { $ref: '#/components/schemas/ConceptRef' }
+        examples:
+          type: array
+          maxItems: 16
+          description: Documentation values validated against the contract; metadata, not contract identity.
+          items: {}
+        cardinality:
+          type: string
+          enum: [one, many, per-endpoint]
+        scope:
+          type: string
+          enum: [host, endpoint, database, tenant, global]
+        endpointKinds:
+          type: array
+          items: { type: string }
+        kind:
+          type: string
+          enum: [observed, derived, manual, expected, internal]
+        sensitivity:
+          type: string
+          enum: [public, internal, sensitive, secret-adjacent]
+        owner: { type: string }
+        freshness: { type: string }
+        lifecycle:
+          type: string
+          enum: [active, deprecated, retired]
+        writeAuthority:
+          type: string
+          enum: [probe-only, executor, journal, manual, internal]
+    ParameterConstraints:
+      type: object
+      description: >
+        Type-specific v2 constraints. Only the keys allowed for the declared
+        type are accepted; an unknown or irrelevant key is a publish error.
+      properties:
+        pattern:
+          type: string
+          description: Go RE2 regex for a version or string contract.
+        min: { type: integer, format: int64 }
+        max: { type: integer, format: int64 }
+        minLength: { type: integer, minimum: 0 }
+        maxLength: { type: integer, minimum: 0 }
+        values:
+          type: array
+          maxItems: 256
+          items: { type: string }
+        format:
+          type: string
+          enum: [hostname, uri, semver]
+        minDuration: { type: string }
+        maxDuration: { type: string }
+    ConceptRef:
+      type: object
+      description: Traceability metadata; excluded from the contract digest.
+      required: [system, id]
+      properties:
+        system: { type: string, maxLength: 64 }
+        id: { type: string, maxLength: 256 }
+        url: { type: string, format: uri, maxLength: 2048 }
+    ParameterCatalog:
+      type: object
+      required: [schemaVersion, vocabularyVersion, revision, source, floorVersion, parameters, legacyDims]
+      properties:
+        schemaVersion: { type: integer }
+        vocabularyVersion:
+          type: string
+          description: >
+            Floor identity (embedded vocabulary); informational pre-v3
+            compatibility reference. The serving revision is `revision`.
+        revision:
+          type: string
+          description: >
+            Digest of the serving catalog document: the active control-plane
+            revision when one exists, otherwise the embedded floor.
+        source:
+          type: string
+          enum: [control-plane, floor]
+          description: Where the serving catalog came from.
+        floorVersion:
+          type: string
+          description: Embedded floor identity (always the Engine build's vocabulary).
+        parameters:
+          type: array
+          items: { $ref: '#/components/schemas/Parameter' }
+        legacyDims:
+          type: array
+          items: { type: string }
+        legacyAliases:
+          type: array
+          items: { type: string }
+    CatalogRevisionSummary:
+      type: object
+      required: [digest, schemaVersion, source, createdAt, isActive]
+      properties:
+        digest: { type: string }
+        schemaVersion: { type: integer }
+        source:
+          type: string
+          description: Revision origin (for example `migration` or `import`); activation never rewrites it.
+        migrationVersion: { type: string }
+        createdAt: { type: string, format: date-time }
+        createdBy: { type: string }
+        isActive: { type: boolean }
+    CatalogRevisionDetail:
+      allOf:
+        - $ref: '#/components/schemas/CatalogRevisionSummary'
+        - type: object
+          required: [document]
+          properties:
+            document:
+              type: object
+              additionalProperties: true
+              description: Canonical catalog document the digest covers.
+    CatalogRevisionActivation:
+      type: object
+      required: [digest, source]
+      properties:
+        digest: { type: string }
+        source:
+          type: string
+          description: Provenance of the activation operation (control-plane).
+    AdmissionImpact:
+      type: object
+      required: [entries, releases, hosts]
+      properties:
+        entries:
+          type: array
+          description: Enabled catalog entries whose predicates or advances reference the contract.
+          items: { type: string }
+        releases:
+          type: array
+          description: Open releases whose membership, predicates, or supply lock pin the contract.
+          items: { type: string }
+        hosts:
+          type: array
+          description: Hosts whose selected release's effective supply lock pins the contract.
+          items: { type: string }
+    ParameterAdmission:
+      type: object
+      required: [parameterId, schemaVersion, state, contract, contractDigest, owner, impact, createdAt, updatedAt]
+      properties:
+        parameterId: { type: string }
+        schemaVersion: { type: integer }
+        state:
+          type: string
+          enum: [proposed, in_review, admitted, deprecated, retired, rejected, withdrawn]
+        contract: { $ref: '#/components/schemas/Parameter' }
+        contractDigest:
+          type: string
+          description: Semantic contract digest (type/scope/cardinality/endpointKinds/sensitivity/freshness/domain/writeAuthority); owner and lifecycle are not part of it.
+        proposedDigest:
+          type: string
+          description: Digest of the first proposal, kept when an owner amends the contract before admission.
+        owner: { type: string, description: "Authorization subject (user:<subject> or seat:<name>)." }
+        proposer: { type: string }
+        proposerKind: { type: string, description: "operator, pack, or migration." }
+        packId: { type: string }
+        packRev: { type: integer }
+        justification: { type: string }
+        decisionBy: { type: string }
+        decidedAt: { type: string, format: date-time }
+        replacedBy:
+          type: integer
+          description: Replacement schemaVersion recorded on a deprecated contract.
+        impact: { $ref: '#/components/schemas/AdmissionImpact' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ProviderAdmission:
+      type: object
+      required: [parameterId, schemaVersion, packId, rev, state, createdAt, updatedAt]
+      properties:
+        parameterId: { type: string }
+        schemaVersion: { type: integer }
+        packId: { type: string }
+        rev: { type: integer }
+        state:
+          type: string
+          enum: [proposed, admitted, revoked]
+        contractDigest: { type: string }
+        capabilities:
+          type: array
+          items: { type: string }
+        riskClass: { type: string }
+        proposedBy: { type: string }
+        decisionBy: { type: string }
+        decidedAt: { type: string, format: date-time }
+        revokedBy: { type: string }
+        revokedAt: { type: string, format: date-time }
+        revokeReason: { type: string }
+        amendedAt: { type: string, format: date-time }
+        amendedReason: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    AdmissionUsedBy:
+      type: object
+      required: [entries, releases, hosts, packs]
+      properties:
+        entries:
+          type: array
+          items: { type: string }
+        releases:
+          type: array
+          items: { type: string }
+        hosts:
+          type: array
+          items: { type: string }
+        packs:
+          type: array
+          description: Enabled packs that declare an edge for the contract (display evidence, not a retirement gate).
+          items: { type: string }
+    AdmissionAuditEvent:
+      type: object
+      required: [eventId, at, actor, action, subject]
+      properties:
+        eventId: { type: string, format: uuid }
+        at: { type: string, format: date-time }
+        actor: { type: string }
+        action: { type: string }
+        subject: { type: string, description: "Contract subject (parameterId@schemaVersion)." }
+        payload:
+          type: object
+          additionalProperties: true
+    AdmissionDetail:
+      type: object
+      required: [admission, providers, usedBy, impactDigest, audit]
+      properties:
+        admission: { $ref: '#/components/schemas/ParameterAdmission' }
+        providers:
+          type: array
+          items: { $ref: '#/components/schemas/ProviderAdmission' }
+        usedBy: { $ref: '#/components/schemas/AdmissionUsedBy' }
+        impactDigest:
+          type: string
+          description: >
+            Digest of the retirement impact (entries, releases, hosts) computed
+            for this detail read. Confirm a retire with force + this digest; a
+            changed set returns impact-stale and must be re-read.
+        audit:
+          type: array
+          description: Newest first; denied attempts carry outcome=denied with the reason.
+          items: { $ref: '#/components/schemas/AdmissionAuditEvent' }
+    AdmissionTransitionRequest:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [review, admit, reject, withdraw, deprecate, retire, request_changes]
+        justification: { type: string }
+        contract:
+          allOf:
+            - $ref: '#/components/schemas/Parameter'
+          description: Owner amendment before admission; a semantic change after admission is contract-immutable.
+        replacedBy: { type: integer }
+        force:
+          type: boolean
+          description: Acknowledge the retirement impact (requires the matching impactDigest).
+        impactDigest:
+          type: string
+          description: Digest of the impact computed by the caller immediately before the transition.
+    AdmissionTransitionResult:
+      type: object
+      required: [admission, revision, revisionChanged, impact]
+      properties:
+        admission: { $ref: '#/components/schemas/ParameterAdmission' }
+        revision: { $ref: '#/components/schemas/CatalogRevisionSummary' }
+        revisionChanged: { type: boolean }
+        impact: { $ref: '#/components/schemas/AdmissionImpact' }
+    AdmissionProposalRequest:
+      type: object
+      required: [contract]
+      properties:
+        contract: { $ref: '#/components/schemas/Parameter' }
+        justification: { type: string }
+        packId: { type: string }
+        packRev: { type: integer }
+    ProviderTransitionRequest:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [admit, revoke]
+        justification: { type: string }
+        reason: { type: string }
+    AdmissionError:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: owner-required | owner-invalid | contract-immutable | contract-invalid | invalid-transition | impact-required | impact-stale | admission-incomplete | admission-not-found | provider-not-found
+        message: { type: string }
+        owner: { type: string }
+        impact: { $ref: '#/components/schemas/AdmissionImpact' }
+        impactDigest: { type: string }
+        parameterId:
+          type: string
+          description: Contract key of a contract-invalid refusal.
+        schemaVersion:
+          type: integer
+          description: Contract schemaVersion of a contract-invalid refusal.
+        field:
+          type: string
+          description: >
+            Best-effort contract field named by the shared validator (for
+            example constraints, unit or digestVersion); absent when the error
+            is not attributable to one field. The Portal attaches the message
+            to this form field.
+        detail:
+          type: string
+          description: Full shared-validator detail for a contract-invalid refusal.
+    Observation:
+      type: object
+      required: [parameterId, schemaVersion, observedAt, status]
+      properties:
+        hostId: { type: string }
+        endpointId: { type: string }
+        parameterId: { type: string }
+        schemaVersion: { type: integer }
+        value: {}
+        observedAt: { type: string, format: date-time }
+        status:
+          type: string
+          enum: [ok, error, unknown]
+        providerRef: { type: string }
+        providerVersion: { type: string }
+        providerContentHash: { type: string }
+        signingKeyId: { type: string }
+        evidenceRef: { type: string }
+        errorCode: { type: string }
+        errorDetail: { type: string }
+    ObservationReport:
+      type: object
+      required: [observations]
+      properties:
+        hostId: { type: string }
+        lockDigest: { type: string }
+        probeApi: { type: integer }
+        vocabularyVersion: { type: string }
+        observations:
+          type: array
+          items: { $ref: '#/components/schemas/Observation' }
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              parameterId: { type: string }
+              endpointId: { type: string }
+              code: { type: string }
+              detail: { type: string }
+    ObservationReportResponse:
+      type: object
+      required: [accepted, rejected]
+      properties:
+        accepted: { type: integer }
+        rejected:
+          type: array
+          items:
+            type: object
+            properties:
+              parameterId: { type: string }
+              endpointId: { type: string }
+              code: { type: string }
+              detail: { type: string }
+    ParameterCoverage:
+      type: object
+      required: [parameterId, schemaVersion, scope, status]
+      properties:
+        parameterId: { type: string }
+        displayName: { type: string }
+        schemaVersion: { type: integer }
+        scope: { type: string }
+        endpointId: { type: string }
+        status:
+          type: string
+          enum: [ok, stale, error, unknown, missing]
+        reportedStatus:
+          type: string
+          enum: [ok, error, unknown]
+        reason: { type: string }
+        value: {}
+        observedAt: { type: string, format: date-time }
+        freshness: { type: string }
+        providerRef: { type: string }
+        sensitivity: { type: string }
+        known:
+          type: boolean
+          description: >
+            ProbeApi 3 per-parameter fence projection: true when the host
+            reported this exact contract in knownParameters. Absent for a
+            pre-v3 host (no per-parameter knowledge).
+    KnownParametersSummary:
+      type: object
+      required: [reported, count, truncated]
+      properties:
+        reported: { type: boolean }
+        count: { type: integer }
+        truncated: { type: boolean }
+    HostParameters:
+      type: object
+      required: [hostId, releaseId, probeApi, vocabularyVersion, revision, source, floorVersion, parameters]
+      properties:
+        hostId: { type: string }
+        releaseId:
+          type: string
+          description: >
+            Per-host release selected by the deterministic oldest-matching rule
+            (empty for a host without ObservedState). Additive: the Agent
+            ignores it.
+        probeApi: { type: integer }
+        vocabularyVersion: { type: string }
+        revision:
+          type: string
+          description: >
+            Digest of the serving catalog document (active control-plane
+            revision, otherwise the embedded floor).
+        source:
+          type: string
+          enum: [control-plane, floor]
+        floorVersion:
+          type: string
+          description: Embedded floor identity (always the Engine build's vocabulary).
+        knownParameters:
+          description: >
+            ProbeApi 3 known-set summary for diagnosis. Absent for a pre-v3
+            host; a v3 host that did not report a set has reported=false and
+            every parameter is fenced (fail-closed).
+          allOf:
+            - $ref: '#/components/schemas/KnownParametersSummary'
+        parameters:
+          type: array
+          items: { $ref: '#/components/schemas/ParameterCoverage' }
+        collection: { $ref: '#/components/schemas/CollectionState' }
+    ProbeRequest:
+      type: object
+      required: [parameterId, schemaVersion, providerRef, placement]
+      properties:
+        parameterId: { type: string }
+        schemaVersion: { type: integer }
+        providerRef: { type: string }
+        providerContentHash: { type: string }
+        providerSigningKeyId: { type: string }
+        endpointId: { type: string }
+        placement:
+          type: string
+          enum: [host]
+        deadline: { type: string, format: date-time }
+        ttl: { type: string }
+        priority: { type: integer }
+        reason: { type: string }
+        contractDigest:
+          type: string
+          description: >
+            C5 contract digest (pkg/paramcatalog.ContractDigest) of the
+            requested contract. Additive and part of the probe-plan digest; a
+            probeApi 3 Agent refuses a request whose contract digest it does not
+            know (vocabulary-contract-mismatch).
+    ProbePlan:
+      type: object
+      required: [schemaVersion, lockDigest, hostId, requests, digest]
+      properties:
+        schemaVersion: { type: integer }
+        vocabularyVersion: { type: string }
+        lockDigest: { type: string }
+        hostId: { type: string }
+        requests:
+          type: array
+          items: { $ref: '#/components/schemas/ProbeRequest' }
+        digest: { type: string }
+    CollectionRequirement:
+      type: object
+      required: [id, parameterId, providerRef, reason]
+      properties:
+        id: { type: string }
+        parameterId: { type: string }
+        endpointId: { type: string }
+        providerRef: { type: string }
+        reason:
+          type: string
+          enum: [missing, stale, error]
+        detail:
+          type: string
+          description: >
+            Capped, redacted operator-facing explanation (for example the probe
+            error code). Display-only: excluded from the collection digest.
+        blocks:
+          type: array
+          items: { type: string }
+    CollectionEntry:
+      type: object
+      required: [entryId, status, requirements]
+      properties:
+        entryId: { type: string }
+        status:
+          type: string
+          enum: [collecting]
+        requirements:
+          type: array
+          items: { type: string }
+    CollectionState:
+      type: object
+      required: [state, digest, requirements, entries]
+      properties:
+        state:
+          type: string
+          enum: [collecting, ready]
+        digest:
+          type: string
+          description: >
+            Informational digest of the requirement identity/provider/reason/
+            blocks (host-scoped). Requirement details and the vocabulary
+            version are excluded, so a relative-age tick or an Engine upgrade
+            does not change it. Never gates execution (P14).
+        requirements:
+          type: array
+          items: { $ref: '#/components/schemas/CollectionRequirement' }
+        entries:
+          type: array
+          items: { $ref: '#/components/schemas/CollectionEntry' }
+    DueVocabulary:
+      type: object
+      required: [revision, digest, source, floorVersion]
+      properties:
+        revision: { type: string }
+        digest:
+          type: string
+          description: Same content digest as revision in v1.
+        source:
+          type: string
+          enum: [control-plane, floor]
+        floorVersion: { type: string }
+    DueBundle:
+      type: object
+      properties:
+        schemaVersion:
+          type: integer
+          description: Predicate grammar version supported by the Engine (2).
+        releaseId:
+          type: string
+          description: >
+            Per-host release selected by the deterministic oldest-matching rule
+            (oldest unfinished predicate-true release, else the oldest
+            predicate-true, else the oldest open release). Empty for a host
+            without ObservedState. Additive: the Agent ignores it.
+        plan:
+          type: array
+          description: Ordered plan steps (matcher.Entry materialization).
+          items: { $ref: '#/components/schemas/PlanStep' }
+        planDigest: { type: string }
+        confirmedPlanDigest: { type: string, nullable: true }
+        confirmedSupplyDigest: { type: string, nullable: true }
+        planNeedsConfirm: { type: boolean }
+        campaignEntryIds:
+          type: array
+          items: { type: string }
+        ineligible:
+          type: array
+          items:
+            type: object
+            properties:
+              reason: { type: string }
+              entryId: { type: string, nullable: true }
+        pendingConfirm:
+          type: array
+          description: Plan steps whose install job is waiting for operator confirm (§3.4 pending-confirm).
+          items: { $ref: '#/components/schemas/PlanStep' }
+        queuedOrSuggested:
+          type: array
+          description: Plan steps already queued or suggested but not yet awaiting confirm.
+          items: { $ref: '#/components/schemas/PlanStep' }
+        installJobs: { type: array, items: { $ref: '#/components/schemas/InstallJobRef' } }
+        opsJobs: { type: array, items: { $ref: '#/components/schemas/OpsJob' } }
+        enabledPacks:
+          type: array
+          description: Fleet-enabled extension pack pins (ADR-0007 Gallery)
+          items: { $ref: '#/components/schemas/EnabledPack' }
+        probePlan:
+          description: Per-host probe requests (D6); absent when nothing is stale/missing.
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/ProbePlan'
+        collection:
+          description: Read-only collection phase (D11); collecting entries never appear in ineligible.
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/CollectionState'
+        supplyLockDigest: { type: string }
+        vocabularyVersion: { type: string }
+        vocabulary:
+          description: >
+            Serving catalog revision identity (C5 M6). Informational: the probe
+            plan's vocabularyVersion stays the floor compatibility identity and
+            each probe request pins its contractDigest.
+          allOf:
+            - $ref: '#/components/schemas/DueVocabulary'
+    HostHistory:
+      type: object
+      required: [hostId, installJobs, opsJobs, events]
+      properties:
+        hostId: { type: string }
+        installJobs:
+          type: array
+          description: Install jobs (terminal included), newest first.
+          items: { $ref: '#/components/schemas/InstallJobRow' }
+        opsJobs:
+          type: array
+          description: Ops jobs (terminal included), newest first.
+          items: { $ref: '#/components/schemas/OpsJob' }
+        events:
+          type: array
+          description: Audit trail touching the host, its install jobs and its ops jobs.
+          items: { $ref: '#/components/schemas/AuditEventRow' }
+    InstallJobRow:
+      type: object
+      required: [jobId, hostId, entryId, state]
+      properties:
+        jobId: { type: string, format: uuid }
+        hostId: { type: string }
+        entryId: { type: string }
+        rev: { type: integer }
+        state: { type: string }
+        planDigest: { type: string, nullable: true }
+        exitCode: { type: integer, nullable: true }
+        errorMessage: { type: string, nullable: true }
+        rebootPending: { type: boolean }
+        confirmedAt: { type: string, format: date-time, nullable: true }
+        confirmedBy: { type: string, nullable: true }
+        updatedAt: { type: string, format: date-time }
+        transitionId: { type: string, format: uuid, nullable: true }
+    AuditEventRow:
+      type: object
+      required: [eventId, at, actor, action]
+      properties:
+        eventId: { type: string, format: uuid }
+        at: { type: string, format: date-time }
+        actor: { type: string }
+        action:
+          type: string
+          description: >
+            Audit action. `host.collection.transition` is emitted by the Engine
+            (actor `system:engine`) once per collection-digest change on the
+            Agent-facing /due path; its payload follows
+            CollectionTransitionPayload. Other actions are control-plane
+            operations.
+        subject: { type: string, nullable: true }
+        payloadDoc:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: >
+            Action-specific payload. For `host.collection.transition` see
+            CollectionTransitionPayload.
+    CollectionTransitionRequirement:
+      type: object
+      description: >
+        One capped collection requirement in a transition payload. Unlike
+        CollectionRequirement the deterministic `id` is omitted; the pair
+        (parameterId, endpointId) identifies it.
+      required: [parameterId, providerRef, reason]
+      properties:
+        parameterId: { type: string }
+        endpointId: { type: string }
+        providerRef: { type: string }
+        reason:
+          type: string
+          enum: [missing, stale, error]
+        detail:
+          type: string
+          description: >
+            Capped (256 characters), already Agent-redacted explanation.
+            Display-only: excluded from the collection digest.
+        blocks:
+          type: array
+          description: Capped at 10 collecting entry ids.
+          items: { type: string }
+    CollectionTransitionPayload:
+      type: object
+      description: >
+        Payload of a `host.collection.transition` audit event. The collection
+        digest is informational: planDigest and supplyLockDigest still gate
+        execution (P14 unchanged) and an event never gates or advances a plan.
+        Emitted once per collection-digest change on the Agent-facing
+        GET /hosts/{hostId}/due path (never by the fleet pass or
+        GET /hosts/{hostId}/parameters); duplicate and concurrent /due retries
+        write nothing. The digest hashes requirement identity/provider/reason/
+        blocks, not the display-only detail or the vocabulary version, so a
+        relative-age change in a stale requirement's detail or an Engine
+        vocabulary/build bump is not a transition and steady collecting and
+        steady ready hosts write nothing. A release-only change with an
+        identical digest is also not a transition.
+        Requirements are capped at 20 rows, details at 256 characters, block
+        lists at 10 ids and the whole payload at 8 KiB; `truncated` reports any
+        drop. No observation values or secrets.
+      required: [previousDigest, state, digest, releaseId, requirementCount, requirements, truncated, trigger]
+      properties:
+        previousState:
+          type: string
+          enum: [collecting, ready]
+          description: Absent on the first event (there is no previous state).
+        previousDigest:
+          type: string
+          description: Empty on the first event.
+        state:
+          type: string
+          enum: [collecting, ready]
+        digest: { type: string }
+        releaseId: { type: string }
+        requirementCount:
+          type: integer
+          description: Full requirement count before capping.
+        requirements:
+          type: array
+          items: { $ref: '#/components/schemas/CollectionTransitionRequirement' }
+        truncated: { type: boolean }
+        trigger:
+          type: string
+          description: >
+            Classification hint; the digest is authoritative. `digest` is the
+            fallback and is reachable only when the persisted previous summary
+            was capped at 20 requirements.
+          enum: [initial, release, provider, plan, observation, digest]
+    EnabledPack:
+      type: object
+      required: [id, rev]
+      properties:
+        id: { type: string, description: Pack id (ext.publisher.name) }
+        rev: { type: integer, minimum: 0 }
+        contentHash: { type: string }
+        provides:
+          description: >
+            Handlers, extension ops, and executor engines declared by the pack
+            at the pinned rev. Legacy manifest/wasm packs synthesize the pack
+            itself as an executor. Omitted only for pre-index archive assets
+            (Agent lazy-inspection compatibility path).
+          allOf:
+            - $ref: '#/components/schemas/PackProvides'
+        signature:
+          description: >
+            Detached Ed25519 signature for the pinned rev's bundle content
+            hash. Omitted for unsigned packs.
+          allOf:
+            - $ref: '#/components/schemas/PackSignature'
+        signingKeyId:
+          type: string
+          description: >
+            Key id of signature. Agents verify it against the host-local
+            AGENT_PACK_TRUST store; omitted when signature is absent.
+    ReleaseDetail:
+      type: object
+      required: [releaseId, label, openedAt, entryIds]
+      properties:
+        releaseId: { type: string, format: uuid }
+        label: { type: string }
+        policyDoc: { type: object, nullable: true, additionalProperties: true }
+        createdBy: { type: string }
+        openedAt: { type: string, format: date-time }
+        closedAt: { type: string, format: date-time, nullable: true }
+        entryIds:
+          type: array
+          description: Catalog entry ids included via release_requires (kind=entry).
+          items: { type: string }
+        requirements:
+          type: array
+          items: { $ref: '#/components/schemas/ReleaseRequirementItem' }
+    HostHealth:
+      type: object
+      description: Latest Agent health row plus derived liveness (O5).
+      required: [hostId, liveness]
+      properties:
+        hostId: { type: string }
+        liveness:
+          type: string
+          enum: [live, polling-only, silent, never, unknown]
+        reportedAt: { type: string, format: date-time, nullable: true }
+        lastDueAt: { type: string, format: date-time, nullable: true }
+        lastObservedAt: { type: string, format: date-time, nullable: true }
+        healthAgeSeconds: { type: integer }
+        version: { type: string }
+        lastTickAt: { type: string, format: date-time, nullable: true }
+        tickLagSeconds: { type: integer, nullable: true }
+        queueDepth: { type: integer, nullable: true }
+        lease: { type: string, enum: [held, free, unknown] }
+        currentStep: { type: string }
+        lastError: { type: string }
+        probeHealth: { type: object, additionalProperties: true, nullable: true }
+        diskFreeBytes: { type: integer, format: int64, nullable: true }
+        sqliteOk: { type: boolean, nullable: true }
+        clockSkewSeconds: { type: integer, nullable: true }
+        capabilities: { type: object, additionalProperties: true, nullable: true }
+    HealthHeartbeat:
+      type: object
+      description: Agent heartbeat body (O5). Every field is optional; absent signals stay unknown.
+      properties:
+        version: { type: string }
+        lastTickAt: { type: string, format: date-time }
+        tickLagSeconds: { type: integer }
+        queueDepth: { type: integer }
+        lease: { type: string, enum: [held, free, unknown] }
+        currentStep: { type: string }
+        lastError: { type: string }
+        probeHealth: { type: object, additionalProperties: true }
+        diskFreeBytes: { type: integer, format: int64 }
+        sqliteOk: { type: boolean }
+        clockSkewSeconds: { type: integer }
+        capabilities: { type: object, additionalProperties: true }
+    JobProgress:
+      type: object
+      description: Step-level InstallJob progress (O5; 1-based, A5).
+      required: [stepIndex, stepTotal]
+      properties:
+        stepIndex: { type: integer, minimum: 1 }
+        stepTotal: { type: integer, minimum: 1 }
+        label: { type: string }
+        pct: { type: integer, minimum: 0, maximum: 100 }
+        at: { type: string, format: date-time }
+    VocabularyDocument:
+      type: object
+      description: Signed vocabulary revision (C5b/M7).
+      required: [digest, document, signature]
+      properties:
+        digest: { type: string }
+        schemaVersion: { type: integer }
+        document:
+          type: object
+          additionalProperties: true
+          description: Canonical parameter catalog revision JSON.
+        signature:
+          type: object
+          additionalProperties: true
+          description: Detached Ed25519 signature (packsig shape).
+        signingKeyId: { type: string }
+        source: { type: string }
+        active: { type: boolean }
+    SelfUpdateRequest:
+      type: object
+      description: Signed two-phase Agent self-update request (O6).
+      required: [contentHash, signature]
+      properties:
+        entryId: { type: string }
+        rev: { type: integer }
+        contentHash: { type: string }
+        signature:
+          type: object
+          description: Detached Ed25519 signature (packsig shape).
+          additionalProperties: true
+        fromVersion: { type: string }
+        toVersion: { type: string }
+        targetPath: { type: string }
+        healthUrl: { type: string }
+    SelfUpdateStatus:
+      type: object
+      description: Latest Agent self-update status (O6).
+      required: [hostId, opsId, state, phase]
+      properties:
+        hostId: { type: string }
+        opsId: { type: string, format: uuid }
+        state: { type: string }
+        phase:
+          type: string
+          enum: [staged, applying, healthy, rolled-back, failed, unknown]
+        evidenceUri: { type: string }
+        paramsDoc: { type: object, additionalProperties: true }
+        createdAt: { type: string, format: date-time }
+    FleetRow:
+      type: object
+      description: >
+        §3.6 FleetView row. Activity states (installing, reboot-pending, failed,
+        pending-confirm, queued, lease-held) take precedence over alignment
+        states (satisfied, partial, missing, ineligible, collecting). Staleness
+        and job age are orthogonal diagnostic signals
+        (lastSeenAt/stale/staleForSeconds, oldestJobAgeSeconds/jobStuck), not
+        states: a silent Agent keeps its alignment state but is flagged stale.
+        `collecting` is the read-only collection phase (D11): a plan that is
+        empty only because collectable observations are missing/stale/error is
+        not ineligible, and a host that still has steps stays `partial` with the
+        collecting badge fields.
+      required: [hostId, state]
+      properties:
+        hostId: { type: string }
+        releaseId:
+          type: string
+          description: >
+            Per-host release selected by the deterministic oldest-matching rule
+            (additive; absent when the host has no ObservedState, no release is
+            open, or the view is release-filtered with `?releaseId=`).
+        state:
+          type: string
+          enum: [satisfied, partial, missing, pending-confirm, queued, installing, reboot-pending, ineligible, failed, lease-held, collecting]
+        reason: { type: string }
+        planLen: { type: integer }
+        planDigest: { type: string }
+        planNeedsConfirm: { type: boolean }
+        lastSeenAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: UTC timestamp of the last ObservedState report (absent when the host never reported).
+        stale:
+          type: boolean
+          description: >
+            True when the last report is older than the Engine staleness
+            threshold (ENGINE_STALE_AFTER_S seconds, default 48h).
+        staleForSeconds:
+          type: integer
+          description: Seconds since the last report, present when stale is true.
+        stateSince:
+          type: string
+          format: date-time
+          description: >
+            O3: UTC time the host entered the current projected Fleet state.
+            Sourced from the durable projection when it describes this row;
+            otherwise the oldest non-terminal InstallJob `updatedAt`, then
+            `lastSeenAt`. Absent when no source exists.
+        stateAgeSeconds:
+          type: integer
+          description: >
+            O3: seconds since `stateSince` (0 for a state entered this second).
+            Absent when `stateSince` is absent.
+        oldestJobAgeSeconds:
+          type: integer
+          description: Age in seconds of the oldest non-terminal InstallJob (absent when the host has none).
+        jobStuck:
+          type: boolean
+          description: >
+            True when the oldest non-terminal InstallJob is older than the
+            Engine stuck threshold (ENGINE_JOB_STUCK_AFTER_S seconds, default 7d):
+            an update attempt that outlived its window.
+        collecting:
+          type: boolean
+          description: >
+            True when the host has an active collection phase
+            (collectionState = collecting), even when its plan still has steps
+            and the row state stays partial. Read-only: no operator
+            confirmation is required.
+        collectionState:
+          type: string
+          enum: [collecting, ready]
+          description: >
+            Collection phase projected for this host by the fleet snapshot
+            (D11). `ready` when no requirement exists.
+        collectionRequirements:
+          type: integer
+          description: >
+            Number of missing/stale/error inputs the Agent must re-read before
+            the collecting entries can join the plan.
+        collectionDigest:
+          type: string
+          description: >
+            Informational collection digest (sha256 over host, vocabulary and
+            requirements); it never gates execution (P14 unchanged).
+        collectingEntries:
+          type: integer
+          description: >
+            Entries blocked solely by collection requirements. They are never
+            reported as ineligible and are never planned or executed until
+            fresh observations arrive.
+        liveness:
+          type: string
+          enum: [live, polling-only, silent, never, unknown]
+          description: >
+            O5 liveness derived from ObservedState, /due activity and the health
+            heartbeat (spec §8.3). A residual combination is `unknown`, never
+            `live`; an old Agent without a heartbeat is `unknown` even when its
+            reports are fresh.
+        healthAgeSeconds:
+          type: integer
+          description: Seconds since the last health heartbeat (absent when none).
+        tickLagSeconds:
+          type: integer
+          description: Agent control-loop lag reported in the heartbeat.
+        queueDepth:
+          type: integer
+          description: Agent install queue depth reported in the heartbeat.
+        progressStepIndex:
+          type: integer
+          description: 1-based current plan step (0/absent means not started).
+        progressStepTotal:
+          type: integer
+          description: Number of plan steps for the current job.
+        progressLabel:
+          type: string
+          description: Entry id of the current step (operator-facing label).
+        progressAgeSeconds:
+          type: integer
+          description: >
+            Seconds since the last step progress, or since the job updatedAt
+            when no progress was ever reported.
+        progressStuck:
+          type: boolean
+          description: >
+            True when a non-terminal job has not reported progress within
+            ENGINE_JOB_PROGRESS_STUCK_AFTER_S (default 15m).
+        compensationStatus:
+          type: string
+          enum: [applied, failed, manual-recovery, not-declared]
+          description: O6 recovery evidence from the latest terminal job.
+        compensationEvidenceUri:
+          type: string
+          description: Bounded evidence reference for the compensation outcome.
+        openActionKind:
+          type: string
+          enum: [plan.confirm, job.cancel, job.retry, ops.dispatch, host.override]
+          description: >
+            O1 oldest open/acknowledged operator intent for this host (additive;
+            absent when none). The intent is a control record, not an execution
+            gate (D2).
+        openActionStatus:
+          type: string
+          enum: [open, acknowledged]
+          description: Status of the representative open intent.
+        openActionAgeSeconds:
+          type: integer
+          description: Seconds since the representative intent was requested.
+        actionStuck:
+          type: boolean
+          description: >
+            True when an open intent is older than ENGINE_ACTION_STUCK_AFTER_S
+            (default 30m) with no ack, or an acknowledged intent is older than
+            ENGINE_ACTION_ACK_STUCK_AFTER_S (default 24h) with no completion.
+            actionStuck is a flag, never a FleetRow state.
+        policyReason:
+          type: string
+          enum: [canary, fleetCap, pacing, backoff, retry-exhausted]
+          description: >
+            O4 blocking policy gate behind an empty plan (additive). An
+            admitted operator override leaves this empty.
+        overrideKind:
+          type: string
+          enum: [pacing, backoff, fleetCap, canary]
+          description: >
+            Active operator override that admitted this host (additive; absent
+            when none applied). The override is an admission hint, not a job.
+        overrideReason:
+          type: string
+          description: Operator reason stored with the applied override.
+        overrideExpiresAt:
+          type: string
+          format: date-time
+          description: Expiry of the applied override (absent when it never expires).
+        nextAction:
+          type: string
+          enum:
+            - review-failure
+            - investigate-stale
+            - confirm-plan
+            - collect-inputs
+            - fix-eligibility
+            - review-policy
+            - wait-agent
+            - none
+          description: >
+            O2 nextaction-v1 code (spec §5.2): the operator's next action for
+            this host, projected by the Engine from the row's facts. The Portal
+            renders labels from this enum and never invents a code. Additive:
+            an older Engine omits it.
+        nextActionReason:
+          type: string
+          description: >
+            Human explanation of nextAction (never parsed by the Portal). It
+            names the why, including the row reason when one exists; a `none`
+            action with an unknown decision fact names the unknown facts.
+        nextActionSince:
+          type: string
+          format: date-time
+          description: >
+            RFC3339 UTC time the selected state was entered. O2 fallback chain:
+            the O3 stateSince when available, else the oldest non-terminal job
+            updatedAt, else lastSeenAt, else the request time.
+        nextActionPriority:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: >
+            O2 priority: the code base (review-failure 90, investigate-stale 80,
+            confirm-plan 70, collect-inputs 60, fix-eligibility 50,
+            review-policy 40, wait-agent 20, none 0) plus a single +10 bonus
+            when jobStuck, progressStuck or actionStuck is true, capped at 100.
+        attentionReasons:
+          type: array
+          items:
+            type: string
+            enum:
+              - stale
+              - jobStuck
+              - progressStuck
+              - actionStuck
+              - failed
+              - ineligible
+              - collecting
+              - policy
+              - openAction
+              - unknown
+          description: >
+            O2 sorted, de-duplicated attention set (spec §5.3 order, unknown
+            last). `collecting` is informational; `unknown` is the fail-closed
+            marker for a missing or unrecognized decision fact. Omitted when
+            empty.
+    PlanStep:
+      type: object
+      description: One ordered plan step (matcher.Entry JSON shape).
+      required: [id, family, rev]
+      properties:
+        id: { type: string }
+        family: { type: string }
+        rev: { type: integer }
+        schemaVersion:
+          type: integer
+          description: Predicate grammar version of this entry (2 = recursive all/any/not).
+        when: { type: object, additionalProperties: true }
+        requires: { type: object, additionalProperties: true }
+        offer: { type: string, enum: [always, when_required, campaign_only] }
+        start: { type: string, enum: [interactive, unattended, unattended_after_confirm] }
+        replaces: { type: array, items: { type: string } }
+        advances: { type: object, additionalProperties: true }
+        executorId: { type: string }
+        executorRev: { type: integer }
+        params: { type: object, additionalProperties: true }
+        contentHash: { type: string }
+        artifactUri: { type: string }
+    InstallJobRef:
+      type: object
+      description: Non-terminal install job for a host (§3.4 states).
+      required: [jobId, hostId, entryId, rev, state]
+      properties:
+        jobId: { type: string, format: uuid }
+        hostId: { type: string }
+        entryId: { type: string }
+        rev: { type: integer }
+        releaseId:
+          type: string
+          format: uuid
+          description: >
+            Release the job was materialized for (O4, additive). Absent for a
+            legacy job that predates the association; such a job skips
+            pacing/retry recording fail-closed.
+        state:
+          type: string
+          enum: [pending-confirm, queued, installing]
+        planDigest: { type: string, nullable: true }
+        rebootPending: { type: boolean }
+        progressStepIndex: { type: integer }
+        progressStepTotal: { type: integer }
+        progressLabel: { type: string }
+        progressPct: { type: integer, minimum: 0, maximum: 100 }
+        lastProgressAt: { type: string, format: date-time }
+        compensationStatus:
+          type: string
+          enum: [applied, failed, manual-recovery, not-declared]
+        compensationEvidenceUri: { type: string }
+        compensationAt: { type: string, format: date-time }
+    OpsJob:
+      type: object
+      description: "OpsJob row (§3.5): on-demand executor/pack Apply or archive escape hatch."
+      properties:
+        opsId: { type: string, format: uuid }
+        hostId: { type: string }
+        state: { type: string }
+        createdAt: { type: string, format: date-time }
+        evidenceUri: { type: string, nullable: true }
+        requestedBy: { type: string }
+        executorRef: { $ref: '#/components/schemas/ExecutorRef' }
+        archiveUri: { type: string, nullable: true }
+        archiveHash: { type: string, nullable: true }
+        entrypoint: { type: string, nullable: true }
+        paramsDoc: { type: object, nullable: true, additionalProperties: true }
+    FleetSnapshot:
+      type: object
+      required: [hosts, at]
+      properties:
+        hosts:
+          type: array
+          items: { $ref: '#/components/schemas/FleetRow' }
+        at: { type: string, format: date-time }
+    ReleaseFlow:
+      type: object
+      required: [releaseId, from, to, stock, flow, regressions]
+      properties:
+        releaseId: { type: string, format: uuid }
+        from:
+          type: string
+          format: date-time
+          description: Inclusive UTC window start (midnight).
+        to:
+          type: string
+          format: date-time
+          description: Exclusive UTC window end (midnight of the day after the last reporting day).
+        stock:
+          type: object
+          description: Current Fleet projection by state for this release (only states present).
+          additionalProperties: { type: integer }
+        flow:
+          type: array
+          description: Dense chronological UTC days, oldest first.
+          items: { $ref: '#/components/schemas/ReleaseFlowDay' }
+        regressions:
+          type: array
+          description: Newest-first satisfied -> non-satisfied transitions in the window.
+          items: { $ref: '#/components/schemas/ReleaseFlowRegression' }
+    ReleaseFlowDay:
+      type: object
+      required: [day, entered, satisfied, failed, reentered]
+      properties:
+        day: { type: string, format: date }
+        entered:
+          type: integer
+          description: Hosts whose first recorded transition for the release happened this day.
+        satisfied:
+          type: integer
+          description: Distinct hosts that entered satisfied this day.
+        failed:
+          type: integer
+          description: Distinct hosts that entered failed this day.
+        reentered:
+          type: integer
+          description: Distinct hosts with a satisfied -> non-satisfied regression this day.
+    ReleaseFlowRegression:
+      type: object
+      required: [hostId, at, fromState, toState]
+      properties:
+        hostId: { type: string }
+        at: { type: string, format: date-time }
+        fromState: { type: string }
+        toState: { type: string }
+        reason: { type: string }
+    HostTransition:
+      type: object
+      required: [id, hostId, fromState, toState, at, source]
+      properties:
+        id: { type: integer, format: int64 }
+        hostId: { type: string }
+        releaseId:
+          type: string
+          description: Release the host moved into (or stayed in); absent when the projection had no release.
+        fromState: { type: string }
+        toState: { type: string }
+        at: { type: string, format: date-time }
+        reason: { type: string }
+        planDigest: { type: string }
+        source:
+          type: string
+          enum: [due, report, backfill]
+    HostTransitions:
+      type: object
+      required: [hostId, transitions]
+      properties:
+        hostId: { type: string }
+        transitions:
+          type: array
+          items: { $ref: '#/components/schemas/HostTransition' }
+    Notification:
+      type: object
+      description: >
+        O7 durable operator notification (spec §10.1). Generated only on a
+        transition into attention; dedupe is kind:subject on unacked rows.
+      required: [id, kind, severity, subjectKind, subjectId, title, body, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        kind:
+          type: string
+          enum: [host.failed, host.stale, host.job-stuck, host.progress-stuck, host.action-stuck, host.regressed, host.retry-exhausted, agent.silent, agent.rolled-back]
+        severity:
+          type: string
+          enum: [info, warning, critical]
+        subjectKind:
+          type: string
+          enum: [host, release, agent]
+        subjectId: { type: string }
+        title: { type: string }
+        body: { type: string, description: Capped and redacted; never observation values or secrets. }
+        createdAt: { type: string, format: date-time }
+        ackedAt: { type: string, format: date-time, nullable: true }
+        ackedBy: { type: string }
+        expiresAt: { type: string, format: date-time, nullable: true }
+    NotificationCount:
+      type: object
+      required: [count]
+      properties:
+        count: { type: integer, format: int64 }
+    NotificationAck:
+      type: object
+      required: [notification, acked]
+      properties:
+        notification: { $ref: '#/components/schemas/Notification' }
+        acked:
+          type: boolean
+          description: True when this call performed the first ack; false means the row was already acked.
+    NotificationAckAll:
+      type: object
+      required: [acked]
+      properties:
+        acked: { type: integer, format: int64, description: Rows this call changed. }
+    FleetTicket:
+      type: object
+      required: [ticket, expiresIn]
+      properties:
+        ticket: { type: string }
+        expiresIn: { type: integer }
+    ExtensionGalleryRow:
+      type: object
+      required: [packId, latestRev, contentHash, format]
+      properties:
+        packId: { type: string }
+        latestRev: { type: integer }
+        contentHash: { type: string }
+        format: { type: string }
+        pinnedRev: { type: integer, nullable: true }
+        pinnedContentHash: { type: string, nullable: true }
+        enabled: { type: boolean, nullable: true }
+        updatedBy: { type: string, nullable: true }
+        latestProvides: { $ref: '#/components/schemas/PackProvides' }
+        pinnedProvides: { $ref: '#/components/schemas/PackProvides' }
+        capabilities:
+          type: array
+          description: >
+            Stable union of pack-level capabilities declared at the latest and
+            pinned revs, used for high-risk Gallery badges.
+          items: { type: string }
+    ExtensionAdmissionEdge:
+      type: object
+      required: [parameterId, schemaVersion, probe, parameterState, admitted]
+      properties:
+        parameterId: { type: string }
+        schemaVersion: { type: integer }
+        probe:
+          type: boolean
+          description: True for a probe provides edge; false for an executor requires/produces edge.
+        parameterState:
+          type: string
+          description: Admission state of the contract, or "missing" when nothing has been proposed.
+        providerState:
+          type: string
+          description: Probe provider-edge state (admitted|proposed|revoked|missing); omitted for executor edges.
+        admitted: { type: boolean }
+    ExtensionAdmissionProposedEdge:
+      type: object
+      required: [parameterId, schemaVersion, state]
+      properties:
+        parameterId: { type: string }
+        schemaVersion: { type: integer }
+        state:
+          type: string
+          description: The effective non-admitted state (parameter state, or the probe provider state).
+    ExtensionAdmissionAssessment:
+      type: object
+      required: [packId, rev, indexed, pinAllowed, edges, admitted, proposed]
+      properties:
+        packId: { type: string }
+        rev: { type: integer }
+        indexed:
+          type: boolean
+          description: False for a pack without a manifest index (no parameter edges; pin is allowed).
+        pinAllowed: { type: boolean }
+        reason:
+          type: string
+          description: no-admitted-edge when pinAllowed is false.
+        edges:
+          type: array
+          items: { $ref: '#/components/schemas/ExtensionAdmissionEdge' }
+        admitted:
+          type: array
+          description: Admitted edges as parameterId@schemaVersion (what the pack may resolve).
+          items: { type: string }
+        proposed:
+          type: array
+          items: { $ref: '#/components/schemas/ExtensionAdmissionProposedEdge' }
+    PackSignature:
+      type: object
+      description: >
+        Detached Ed25519 signature over the canonical pack message
+        (relando.ext/v1, pack id, rev, lowercase content hash). Value is
+        standard base64.
+      required: [algorithm, keyId, value]
+      properties:
+        algorithm: { type: string, enum: [ed25519] }
+        keyId: { type: string }
+        value: { type: string }
+    PackProvides:
+      type: object
+      description: What an extension pack provides at one rev (ADR-0010 §8).
+      required: [handlers, ops, executors, probes]
+      properties:
+        handlers:
+          type: array
+          items: { $ref: '#/components/schemas/HandlerDecl' }
+        ops:
+          type: array
+          items: { $ref: '#/components/schemas/OpDecl' }
+        executors:
+          type: array
+          items: { $ref: '#/components/schemas/ExecutorDecl' }
+        probes:
+          type: array
+          items: { $ref: '#/components/schemas/ProbeDecl' }
+    HandlerDecl:
+      type: object
+      required: [id, op, match, capabilities]
+      properties:
+        id: { type: string }
+        op:
+          type: string
+          description: 'Core handler-backed op or ext.<pack>:<opId> extension op.'
+        match:
+          type: object
+          additionalProperties: { type: string }
+          description: Flat exact-match selector against top-level merged params.
+        capabilities:
+          type: array
+          items: { type: string }
+    OpDecl:
+      type: object
+      required: [id, capabilities]
+      properties:
+        id: { type: string }
+        capabilities:
+          type: array
+          items: { type: string }
+    ExecutorDecl:
+      type: object
+      required: [id, capabilities]
+      properties:
+        id: { type: string }
+        capabilities:
+          type: array
+          items: { type: string }
+        requires:
+          type: array
+          items: { $ref: '#/components/schemas/ParameterDecl' }
+        produces:
+          type: array
+          items: { $ref: '#/components/schemas/ParameterDecl' }
+    ParameterDecl:
+      type: object
+      required: [id, schemaVersion]
+      properties:
+        id: { type: string }
+        schemaVersion: { type: integer }
+        endpointKinds:
+          type: array
+          items: { type: string }
+        type: { type: string }
+        optional: { type: boolean }
+    ProbeDecl:
+      type: object
+      required: [parameter, kind, capabilities]
+      properties:
+        parameter: { type: string }
+        kind:
+          type: string
+          enum: [sql_query, file_read, registry_read, wmi_query, command]
+        endpointKind: { type: string }
+        platforms:
+          type: array
+          items: { type: string }
+        capabilities:
+          type: array
+          items: { type: string }
+        placement: { type: string }
+    ExtensionPin:
+      type: object
+      required: [packId, pinnedRev, enabled]
+      properties:
+        packId: { type: string }
+        pinnedRev: { type: integer, minimum: 0 }
+        enabled: { type: boolean }
+        updatedBy: { type: string, nullable: true }
+    ExtensionPinUpsert:
+      type: object
+      required: [pinnedRev, enabled]
+      properties:
+        pinnedRev: { type: integer, minimum: 0 }
+        enabled: { type: boolean }
+        updatedBy: { type: string }
+    JobTransition:
+      type: object
+      required: [toState, transitionId]
+      properties:
+        toState:
+          type: string
+          enum: [pending-confirm, queued, installing, succeeded, failed, cancelled]
+        transitionId: { type: string, format: uuid }
+        exitCode: { type: integer, nullable: true }
+        rebootPending: { type: boolean }
+        error: { type: string, nullable: true }
+    OpsJobCreate:
+      type: object
+      required: [hostId]
+      description: >
+        Prefer executorRef (catalog/pack Apply). Escape hatch remains archiveUri+archiveHash+entrypoint
+        (ADR-0004 / ADR-0007). When using the escape hatch, archive fields are required by the Engine.
+      properties:
+        hostId: { type: string }
+        executorRef:
+          $ref: '#/components/schemas/ExecutorRef'
+        archiveUri: { type: string, nullable: true }
+        archiveHash: { type: string, nullable: true }
+        entrypoint: { type: string, nullable: true }
+        requestedBy: { type: string }
+        demandNum: { type: integer, nullable: true }
+        paramsDoc: { type: object, nullable: true, additionalProperties: true }
+    ExecutorAsset:
+      type: object
+      required: [id, rev, contentHash, format]
+      properties:
+        id: { type: string, examples: [exec.statement_batch] }
+        rev: { type: integer, minimum: 0 }
+        contentHash: { type: string }
+        format: { type: string, enum: [manifest, wasm, archive] }
+        paramsSchema: { type: object, additionalProperties: true }
+    ExecutorAssetPublish:
+      allOf:
+        - $ref: '#/components/schemas/ExecutorAsset'
+        - type: object
+          properties:
+            signature:
+              description: >
+                Optional detached pack signature. Valid only for ext.* archive
+                publishes; required when the Engine has ENGINE_PACK_TRUST
+                configured. Must cover this publish's id, rev, and contentHash.
+              allOf:
+                - $ref: '#/components/schemas/PackSignature'

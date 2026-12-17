@@ -1,0 +1,154 @@
+{
+  "capturedFrom": "main@337f283 (2026-12-16, pre-SR1)",
+  "cases": [
+    {
+      "name": "valid_minimal",
+      "document": "{\"legacyDims\":[],\"parameters\":[{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"sr.valid\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":1,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"string\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}"
+    },
+    {
+      "name": "valid_version_domain",
+      "document": "{\"legacyDims\":[],\"parameters\":[{\"cardinality\":\"per-endpoint\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"domain\":\"^\\\\d+(\\\\.\\\\d+){1,3}$\",\"endpointKinds\":[\"sqlserver\"],\"freshness\":\"1h\",\"id\":\"db.engine.version\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":1,\"scope\":\"endpoint\",\"sensitivity\":\"internal\",\"type\":\"version\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}"
+    },
+    {
+      "name": "valid_integer_domain_ignored",
+      "document": "{\"legacyDims\":[],\"parameters\":[{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"domain\":\"^[0-9]+$\",\"freshness\":\"1h\",\"id\":\"sr.integer\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":1,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"integer\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}"
+    },
+    {
+      "name": "valid_enum_without_values",
+      "document": "{\"legacyDims\":[],\"parameters\":[{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"sr.enum\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":1,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"enum\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}"
+    },
+    {
+      "name": "valid_json_any",
+      "document": "{\"legacyDims\":[],\"parameters\":[{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"sr.json\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":1,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"json\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}"
+    },
+    {
+      "name": "valid_multi_version",
+      "document": "{\"legacyDims\":[],\"parameters\":[{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"sr.multi\",\"kind\":\"observed\",\"lifecycle\":\"deprecated\",\"owner\":\"seat:catalog-owner\",\"replacedBy\":2,\"schemaVersion\":1,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"string\",\"writeAuthority\":\"probe-only\"},{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"sr.multi\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":2,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"string\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}"
+    },
+    {
+      "name": "invalid_domain_regex",
+      "document": "{\"legacyDims\":[],\"parameters\":[{\"cardinality\":\"per-endpoint\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"domain\":\"[\",\"endpointKinds\":[\"sqlserver\"],\"freshness\":\"1h\",\"id\":\"sr.badregex\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":1,\"scope\":\"endpoint\",\"sensitivity\":\"internal\",\"type\":\"version\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}",
+      "wantError": "parameter catalog: parameters[0]: parameter \"sr.badregex\": domain regex: error parsing regexp: missing closing ]: `[`"
+    },
+    {
+      "name": "invalid_missing_freshness",
+      "document": "{\"legacyDims\":[],\"parameters\":[{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"id\":\"sr.nofresh\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":1,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"string\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}",
+      "wantError": "parameter catalog: parameters[0]: parameter \"sr.nofresh\": observed parameters require a positive freshness"
+    },
+    {
+      "name": "invalid_endpoint_without_kinds",
+      "document": "{\"legacyDims\":[],\"parameters\":[{\"cardinality\":\"per-endpoint\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"sr.endpoint\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":1,\"scope\":\"endpoint\",\"sensitivity\":\"internal\",\"type\":\"string\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}",
+      "wantError": "parameter catalog: parameters[0]: parameter \"sr.endpoint\": endpointKinds required for endpoint scope"
+    },
+    {
+      "name": "invalid_duplicate_parameter",
+      "document": "{\"legacyDims\":[],\"parameters\":[{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"sr.dup\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":1,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"string\",\"writeAuthority\":\"probe-only\"},{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"sr.dup\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":1,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"string\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}",
+      "wantError": "parameter catalog: duplicate parameter (\"sr.dup\", schemaVersion 1)"
+    },
+    {
+      "name": "invalid_two_active_versions",
+      "document": "{\"legacyDims\":[],\"parameters\":[{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"sr.two\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":1,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"string\",\"writeAuthority\":\"probe-only\"},{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"sr.two\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":2,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"string\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}",
+      "wantError": "parameter catalog: parameter \"sr.two\" has more than one active schemaVersion (fail-closed)"
+    },
+    {
+      "name": "invalid_unknown_type",
+      "document": "{\"legacyDims\":[],\"parameters\":[{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"sr.type\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":1,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"bogus\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}",
+      "wantError": "parameter catalog: parameters[0]: parameter \"sr.type\": type \"bogus\" is not one of [integer version string boolean enum duration json] (fail-closed)"
+    },
+    {
+      "name": "invalid_duplicate_alias",
+      "document": "{\"aliases\":[{\"from\":\"aliasA\",\"lifecycle\":\"active\",\"to\":\"x.param\"},{\"from\":\"aliasA\",\"lifecycle\":\"deprecated\",\"to\":\"x.param\"}],\"legacyDims\":[\"aliasA\"],\"parameters\":[{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"x.param\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":1,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"string\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}",
+      "wantError": "parameter catalog: duplicate alias \"aliasA\" -\u003e \"x.param\""
+    },
+    {
+      "name": "invalid_alias_multiple_targets",
+      "document": "{\"aliases\":[{\"from\":\"aliasA\",\"lifecycle\":\"active\",\"to\":\"x.param\"},{\"from\":\"aliasA\",\"lifecycle\":\"active\",\"to\":\"y.param\"}],\"legacyDims\":[\"aliasA\"],\"parameters\":[{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"x.param\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":1,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"string\",\"writeAuthority\":\"probe-only\"},{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"y.param\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":1,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"string\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}",
+      "wantError": "parameter catalog: alias source \"aliasA\" maps to more than one target (fail-closed)"
+    },
+    {
+      "name": "invalid_alias_chain",
+      "document": "{\"aliases\":[{\"from\":\"a\",\"lifecycle\":\"active\",\"to\":\"b\"},{\"from\":\"b\",\"lifecycle\":\"active\",\"to\":\"x.param\"}],\"legacyDims\":[\"a\",\"b\"],\"parameters\":[{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"x.param\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":1,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"string\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}",
+      "wantError": "parameter catalog: alias \"a\" -\u003e \"b\" is a chain (fail-closed)"
+    },
+    {
+      "name": "invalid_alias_unknown_source",
+      "document": "{\"aliases\":[{\"from\":\"nope\",\"lifecycle\":\"active\",\"to\":\"x.param\"}],\"legacyDims\":[],\"parameters\":[{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"x.param\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":1,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"string\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}",
+      "wantError": "parameter catalog: alias \"nope\" is not a known dim"
+    },
+    {
+      "name": "invalid_alias_self",
+      "document": "{\"aliases\":[{\"from\":\"a\",\"lifecycle\":\"active\",\"to\":\"a\"}],\"legacyDims\":[\"a\"],\"parameters\":[{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"x.param\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":1,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"string\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}",
+      "wantError": "parameter catalog: alias \"a\" maps to itself"
+    },
+    {
+      "name": "invalid_missing_display_name",
+      "document": "{\"legacyDims\":[],\"parameters\":[{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"freshness\":\"1h\",\"id\":\"sr.noname\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":1,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"string\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}",
+      "wantError": "parameter catalog: parameters[0]: parameter \"sr.noname\": displayName required"
+    },
+    {
+      "name": "invalid_missing_owner",
+      "document": "{\"legacyDims\":[],\"parameters\":[{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"sr.noowner\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"schemaVersion\":1,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"string\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}",
+      "wantError": "parameter catalog: parameters[0]: parameter \"sr.noowner\": owner required (C1)"
+    },
+    {
+      "name": "invalid_replaced_by_same",
+      "document": "{\"legacyDims\":[],\"parameters\":[{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"sr.same\",\"kind\":\"observed\",\"lifecycle\":\"deprecated\",\"owner\":\"seat:catalog-owner\",\"replacedBy\":1,\"schemaVersion\":1,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"string\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}",
+      "wantError": "parameter catalog: parameters[0]: parameter \"sr.same\": replacedBy must differ from schemaVersion"
+    },
+    {
+      "name": "invalid_legacy_dim_collides",
+      "document": "{\"legacyDims\":[\"x.param\"],\"parameters\":[{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"x.param\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":1,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"string\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}",
+      "wantError": "parameter catalog: legacy dim \"x.param\" collides with a parameter"
+    },
+    {
+      "name": "invalid_unknown_lifecycle",
+      "document": "{\"legacyDims\":[],\"parameters\":[{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"sr.lifecycle\",\"kind\":\"observed\",\"lifecycle\":\"bogus\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":1,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"string\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}",
+      "wantError": "parameter catalog: parameters[0]: parameter \"sr.lifecycle\": lifecycle \"bogus\" is not one of [active deprecated retired] (fail-closed)"
+    },
+    {
+      "name": "invalid_unknown_scope",
+      "document": "{\"legacyDims\":[],\"parameters\":[{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"sr.scope\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":1,\"scope\":\"bogus\",\"sensitivity\":\"internal\",\"type\":\"string\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}",
+      "wantError": "parameter catalog: parameters[0]: parameter \"sr.scope\": scope \"bogus\" is not one of [host endpoint database tenant global] (fail-closed)"
+    },
+    {
+      "name": "invalid_unknown_cardinality",
+      "document": "{\"legacyDims\":[],\"parameters\":[{\"cardinality\":\"bogus\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"sr.cardinality\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":1,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"string\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}",
+      "wantError": "parameter catalog: parameters[0]: parameter \"sr.cardinality\": cardinality \"bogus\" is not one of [one many per-endpoint] (fail-closed)"
+    },
+    {
+      "name": "invalid_unknown_kind",
+      "document": "{\"legacyDims\":[],\"parameters\":[{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"sr.kind\",\"kind\":\"bogus\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":1,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"string\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}",
+      "wantError": "parameter catalog: parameters[0]: parameter \"sr.kind\": kind \"bogus\" is not one of [observed derived manual expected internal] (fail-closed)"
+    },
+    {
+      "name": "invalid_unknown_sensitivity",
+      "document": "{\"legacyDims\":[],\"parameters\":[{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"sr.sensitivity\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":1,\"scope\":\"host\",\"sensitivity\":\"bogus\",\"type\":\"string\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}",
+      "wantError": "parameter catalog: parameters[0]: parameter \"sr.sensitivity\": sensitivity \"bogus\" is not one of [public internal sensitive secret-adjacent] (fail-closed)"
+    },
+    {
+      "name": "invalid_unknown_write_authority",
+      "document": "{\"legacyDims\":[],\"parameters\":[{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"sr.authority\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":1,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"string\",\"writeAuthority\":\"bogus\"}],\"schemaVersion\":1}",
+      "wantError": "parameter catalog: parameters[0]: parameter \"sr.authority\": writeAuthority \"bogus\" is not one of [probe-only executor journal manual internal] (fail-closed)"
+    },
+    {
+      "name": "invalid_schema_version_zero",
+      "document": "{\"legacyDims\":[],\"parameters\":[{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"sr.zero\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":0,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"string\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}",
+      "wantError": "parameter catalog: parameters[0]: parameter \"sr.zero\": schemaVersion must be \u003e= 1"
+    },
+    {
+      "name": "invalid_empty_document",
+      "document": "",
+      "wantError": "parameter catalog: empty document (fail-closed)"
+    },
+    {
+      "name": "invalid_trailing_json",
+      "document": "{\"legacyDims\":[],\"parameters\":[{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"sr.trailing\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":1,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"string\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}{}",
+      "wantError": "parameter catalog: trailing JSON content (fail-closed)"
+    },
+    {
+      "name": "invalid_unknown_field",
+      "document": "{\"bogus\":true,\"legacyDims\":[],\"parameters\":[{\"cardinality\":\"one\",\"description\":\"test-parameter\",\"displayName\":\"test\",\"freshness\":\"1h\",\"id\":\"sr.unknownfield\",\"kind\":\"observed\",\"lifecycle\":\"active\",\"owner\":\"seat:catalog-owner\",\"schemaVersion\":1,\"scope\":\"host\",\"sensitivity\":\"internal\",\"type\":\"string\",\"writeAuthority\":\"probe-only\"}],\"schemaVersion\":1}",
+      "wantError": "parameter catalog: json: unknown field \"bogus\""
+    }
+  ]
+}

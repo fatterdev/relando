@@ -1,0 +1,27 @@
+{
+  "name": "relando-portal",
+  "private": true,
+  "version": "0.0.0",
+  "license": "Apache-2.0",
+  "author": "fatterdev <dev@fatter.dev>",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "gen:api": "openapi-typescript ../../contracts/openapi-v0.yaml -o src/lib/api.gen.ts"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router-dom": "^7.18.4"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "~5.7.2",
+    "vite": "^6.0.0"
+  }
+}

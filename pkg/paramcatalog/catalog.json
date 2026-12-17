@@ -1,0 +1,292 @@
+{
+  "schemaVersion": 2,
+  "parameters": [
+    {
+      "id": "db.engine.version",
+      "displayName": "Database engine version",
+      "description": "SQL Server instance engine version read from SERVERPROPERTY('ProductVersion').",
+      "schemaVersion": 1,
+      "type": "version",
+      "scope": "endpoint",
+      "cardinality": "per-endpoint",
+      "endpointKinds": ["sqlserver"],
+      "kind": "observed",
+      "sensitivity": "internal",
+      "owner": "seat:catalog-owner",
+      "freshness": "1h",
+      "lifecycle": "deprecated",
+      "replacedBy": 2,
+      "writeAuthority": "probe-only",
+      "domain": "^\\d+(\\.\\d+){1,3}$"
+    },
+    {
+      "id": "db.engine.version",
+      "displayName": "Database engine version",
+      "description": "SQL Server instance engine version read from SERVERPROPERTY('ProductVersion').",
+      "schemaVersion": 2,
+      "digestVersion": 2,
+      "type": "version",
+      "scope": "endpoint",
+      "cardinality": "per-endpoint",
+      "endpointKinds": ["sqlserver"],
+      "kind": "observed",
+      "sensitivity": "internal",
+      "owner": "seat:catalog-owner",
+      "freshness": "1h",
+      "lifecycle": "active",
+      "writeAuthority": "probe-only",
+      "constraints": { "pattern": "^\\d+(\\.\\d+){1,3}$" },
+      "conceptRefs": [
+        {
+          "system": "mssql",
+          "id": "SERVERPROPERTY.ProductVersion",
+          "url": "https://learn.microsoft.com/sql/t-sql/functions/serverproperty-transact-sql"
+        }
+      ]
+    },
+    {
+      "id": "os.build",
+      "displayName": "Operating system build",
+      "description": "Windows build string read from Win32_OperatingSystem.Version.",
+      "schemaVersion": 1,
+      "type": "string",
+      "scope": "host",
+      "cardinality": "one",
+      "kind": "observed",
+      "sensitivity": "internal",
+      "owner": "seat:catalog-owner",
+      "freshness": "24h",
+      "lifecycle": "deprecated",
+      "replacedBy": 2,
+      "writeAuthority": "probe-only"
+    },
+    {
+      "id": "os.build",
+      "displayName": "Operating system build",
+      "description": "Windows build string read from Win32_OperatingSystem.Version.",
+      "schemaVersion": 2,
+      "digestVersion": 2,
+      "type": "string",
+      "scope": "host",
+      "cardinality": "one",
+      "kind": "observed",
+      "sensitivity": "internal",
+      "owner": "seat:catalog-owner",
+      "freshness": "24h",
+      "lifecycle": "active",
+      "writeAuthority": "probe-only",
+      "constraints": { "pattern": "^\\d+(\\.\\d+){1,3}$", "minLength": 3, "maxLength": 64 },
+      "conceptRefs": [
+        {
+          "system": "win32",
+          "id": "Win32_OperatingSystem.Version",
+          "url": "https://learn.microsoft.com/windows/win32/cimwin32prov/win32-operatingsystem"
+        }
+      ]
+    },
+    {
+      "id": "os.hostname",
+      "displayName": "Host name",
+      "description": "Host name read from the allowlisted hostname tool.",
+      "schemaVersion": 1,
+      "type": "string",
+      "scope": "host",
+      "cardinality": "one",
+      "kind": "observed",
+      "sensitivity": "internal",
+      "owner": "seat:catalog-owner",
+      "freshness": "24h",
+      "lifecycle": "deprecated",
+      "replacedBy": 2,
+      "writeAuthority": "probe-only"
+    },
+    {
+      "id": "os.hostname",
+      "displayName": "Host name",
+      "description": "Host name read from the allowlisted hostname tool.",
+      "schemaVersion": 2,
+      "digestVersion": 2,
+      "type": "string",
+      "scope": "host",
+      "cardinality": "one",
+      "kind": "observed",
+      "sensitivity": "internal",
+      "owner": "seat:catalog-owner",
+      "freshness": "24h",
+      "lifecycle": "active",
+      "writeAuthority": "probe-only",
+      "constraints": { "minLength": 1, "maxLength": 253 }
+    },
+    {
+      "id": "app.version.line",
+      "displayName": "Application version line",
+      "description": "Version line read from a fixed application version file.",
+      "schemaVersion": 1,
+      "type": "version",
+      "scope": "host",
+      "cardinality": "one",
+      "kind": "observed",
+      "sensitivity": "internal",
+      "owner": "seat:catalog-owner",
+      "freshness": "1h",
+      "lifecycle": "deprecated",
+      "replacedBy": 2,
+      "writeAuthority": "probe-only",
+      "domain": "^\\d+(\\.\\d+){1,3}$"
+    },
+    {
+      "id": "app.version.line",
+      "displayName": "Application version line",
+      "description": "Version line read from a fixed application version file.",
+      "schemaVersion": 2,
+      "digestVersion": 2,
+      "type": "version",
+      "scope": "host",
+      "cardinality": "one",
+      "kind": "observed",
+      "sensitivity": "internal",
+      "owner": "seat:catalog-owner",
+      "freshness": "1h",
+      "lifecycle": "active",
+      "writeAuthority": "probe-only",
+      "constraints": { "pattern": "^\\d+(\\.\\d+){1,3}$" },
+      "conceptRefs": [
+        { "system": "product-docs", "id": "app.version-file" }
+      ]
+    },
+    {
+      "id": "app.registry.build",
+      "displayName": "Application registry build",
+      "description": "Build value read from HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\CurrentBuild.",
+      "schemaVersion": 1,
+      "type": "string",
+      "scope": "host",
+      "cardinality": "one",
+      "kind": "observed",
+      "sensitivity": "internal",
+      "owner": "seat:catalog-owner",
+      "freshness": "24h",
+      "lifecycle": "deprecated",
+      "replacedBy": 2,
+      "writeAuthority": "probe-only"
+    },
+    {
+      "id": "app.registry.build",
+      "displayName": "Application registry build",
+      "description": "Build value read from HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\CurrentBuild.",
+      "schemaVersion": 2,
+      "digestVersion": 2,
+      "type": "string",
+      "scope": "host",
+      "cardinality": "one",
+      "kind": "observed",
+      "sensitivity": "internal",
+      "owner": "seat:catalog-owner",
+      "freshness": "24h",
+      "lifecycle": "active",
+      "writeAuthority": "probe-only",
+      "constraints": { "pattern": "^\\d+$", "minLength": 1, "maxLength": 16 },
+      "conceptRefs": [
+        {
+          "system": "windows-registry",
+          "id": "CurrentBuild",
+          "url": "https://learn.microsoft.com/windows/win32/sysinfo/registry"
+        }
+      ]
+    },
+    {
+      "id": "app.config.counter",
+      "displayName": "Application configuration counter",
+      "description": "Integer counter read from a fixed application JSON file.",
+      "schemaVersion": 1,
+      "type": "integer",
+      "scope": "host",
+      "cardinality": "one",
+      "kind": "observed",
+      "sensitivity": "internal",
+      "owner": "seat:catalog-owner",
+      "freshness": "5m",
+      "lifecycle": "deprecated",
+      "replacedBy": 2,
+      "writeAuthority": "probe-only"
+    },
+    {
+      "id": "app.config.counter",
+      "displayName": "Application configuration counter",
+      "description": "Integer counter read from a fixed application JSON file.",
+      "schemaVersion": 2,
+      "digestVersion": 2,
+      "type": "integer",
+      "scope": "host",
+      "cardinality": "one",
+      "kind": "observed",
+      "sensitivity": "internal",
+      "owner": "seat:catalog-owner",
+      "freshness": "5m",
+      "lifecycle": "active",
+      "writeAuthority": "probe-only",
+      "constraints": { "min": 0 },
+      "conceptRefs": [
+        { "system": "product-docs", "id": "config.counter" }
+      ],
+      "examples": [0, 42]
+    },
+    {
+      "id": "sql.shared",
+      "displayName": "Shared SQL track",
+      "description": "Last SQL id on the shared product database.",
+      "schemaVersion": 1,
+      "type": "integer",
+      "scope": "host",
+      "cardinality": "one",
+      "kind": "derived",
+      "sensitivity": "internal",
+      "owner": "seat:catalog-owner",
+      "lifecycle": "deprecated",
+      "replacedBy": 2,
+      "writeAuthority": "executor"
+    },
+    {
+      "id": "sql.shared",
+      "displayName": "Shared SQL track",
+      "description": "Last SQL id on the shared product database.",
+      "schemaVersion": 2,
+      "digestVersion": 2,
+      "type": "integer",
+      "scope": "host",
+      "cardinality": "one",
+      "kind": "derived",
+      "sensitivity": "internal",
+      "owner": "seat:catalog-owner",
+      "lifecycle": "active",
+      "writeAuthority": "executor",
+      "constraints": { "min": 0 },
+      "conceptRefs": [
+        { "system": "product-docs", "id": "sql.shared-track" }
+      ]
+    }
+  ],
+  "legacyDims": [
+    "dbEngineVersion",
+    "sql",
+    "net",
+    "net.shared",
+    "sqlArtifactHash",
+    "dotnetAspNetHost",
+    "appNet",
+    "agent",
+    "windowsVersion",
+    "licenseModule",
+    "addon",
+    "entryApplied"
+  ],
+  "aliases": [
+    { "from": "net", "to": "net.shared", "lifecycle": "active" },
+    { "from": "sql", "to": "sql.shared", "lifecycle": "active" }
+  ],
+  "matcherAliases": {
+    "sql": "sql.shared",
+    "net": "net.shared"
+  },
+  "legacyAliases": ["dbEngineVersion"]
+}

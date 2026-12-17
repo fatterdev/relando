@@ -1,0 +1,75 @@
+{
+  "capturedFrom": "SR4 v2 floor (2026-12-16); v1 twins frozen from main@337f283",
+  "contracts": [
+    {
+      "id": "app.config.counter",
+      "schemaVersion": 1,
+      "digest": "34af8e9fd6413e2fb258b2e90853cd3966cf6fe5565e4391c12fe134f07448d0"
+    },
+    {
+      "id": "app.config.counter",
+      "schemaVersion": 2,
+      "digest": "62aaf0a561005e66eefa789f1ca09308f2d7497f0815ea2bba1f0d3e486cc178"
+    },
+    {
+      "id": "app.registry.build",
+      "schemaVersion": 1,
+      "digest": "71b44b438e7b4fc486f922afbfad18f27d95e6f98954d82fb90965cf1448f559"
+    },
+    {
+      "id": "app.registry.build",
+      "schemaVersion": 2,
+      "digest": "4a03127b8806feef0d1a0a04ee8a477038c7215c9e9df135f999afe0ca59abf4"
+    },
+    {
+      "id": "app.version.line",
+      "schemaVersion": 1,
+      "digest": "e2642cb8a73922c5179d68e10da4c7ee8d75f385f5ebfef827c3193a2614df01"
+    },
+    {
+      "id": "app.version.line",
+      "schemaVersion": 2,
+      "digest": "1a2067216357cebfb23af3e6d469db9de081bb2c0e2f6ff18050f377b59a1dc2"
+    },
+    {
+      "id": "db.engine.version",
+      "schemaVersion": 1,
+      "digest": "3e4c1249b2497dab731fc38a296fa4dd1e6e26ceec4b2afcdc0b98027eaf5da8"
+    },
+    {
+      "id": "db.engine.version",
+      "schemaVersion": 2,
+      "digest": "12fe28412a803ca50b765bc826b7bae16eab003aa7b7b29ead843d5a533f6767"
+    },
+    {
+      "id": "os.build",
+      "schemaVersion": 1,
+      "digest": "decc14c9a8114f523ad20be43da5bf967aad5872576ae11b8c52f2cf4454102b"
+    },
+    {
+      "id": "os.build",
+      "schemaVersion": 2,
+      "digest": "38875a40cbb5caf65b2145db073a9076e625f8da575efb166fd7aeb249362721"
+    },
+    {
+      "id": "os.hostname",
+      "schemaVersion": 1,
+      "digest": "c52db0eb29e4d439d9c4a245e373f44b2b6db67b1c3ae22e5bfae41f4b325609"
+    },
+    {
+      "id": "os.hostname",
+      "schemaVersion": 2,
+      "digest": "94b99b161ad698ce163cad0c0d12e5ea26886df4339b9069cb59e026eb1cf3aa"
+    },
+    {
+      "id": "sql.shared",
+      "schemaVersion": 1,
+      "digest": "9080cab273b29d321abdaa4f4a13aabe806de561259c6f0826059d1e7c14e747"
+    },
+    {
+      "id": "sql.shared",
+      "schemaVersion": 2,
+      "digest": "43f261ee2dd025c6fa58111dbe9cd51031d2a25a8fc5d47f9272f3fa5c399506"
+    }
+  ]
+}

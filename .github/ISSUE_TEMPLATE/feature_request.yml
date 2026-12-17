@@ -1,0 +1,47 @@
+name: Feature request
+description: Propose a product or protocol improvement
+title: "[feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is hard or impossible today? Who is affected?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: The behavior you would like, with examples if possible.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Protocol / semantics
+        - Engine
+        - Portal
+        - Agent
+        - Extension model
+        - Operations
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: invariants
+    attributes:
+      label: Invariants
+      options:
+        - label: The proposal keeps the core platform-neutral (no vendor/tool/device names in core IDs or ops).
+          required: true
+        - label: I searched existing issues and discussions.
+          required: true

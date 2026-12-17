@@ -1,0 +1,42 @@
+# Relando product documentation
+
+This directory is the product documentation for the public repository. It
+describes the protocol, the Server (Engine + Portal), the Agent, the operational
+surfaces, and the security model. It is written for operators, integrators, and
+contributors; internal development plans are not published here.
+
+## Reading order
+
+1. [Product overview](product.md) — what Relando is and why it exists.
+2. [Architecture](architecture.md) — actors, protocol properties, plan
+   lifecycle, entities, determinism.
+3. [Operations](operations.md) — Portal surfaces, fleet signals, diagnosis,
+   publish, Gallery, Ops.
+4. [Vocabulary and admission](vocabulary.md) — parameter contracts, catalog
+   revisions, per-parameter fence, signed runtime supplement.
+5. [Security](security.md) — trust model, signatures, high-risk grants,
+   secrets, audit.
+6. [Release and verification](release.md) — artifacts, Authenticode, Ed25519,
+   checksums, upgrade/rollback.
+7. [Quick start](quickstart.md) — build and run the Engine, Portal, and Agent
+   from source.
+
+## Conventions
+
+- **Server** is the control plane: **Engine** (API, catalog, plans, jobs, audit)
+  plus **Portal** (operator UI).
+- **Agent** is the on-host process that observes, obtains a plan, verifies it
+  locally, applies it, and reports.
+- **CatalogEntry**, **Release**, **InstallJob**, **OpsJob**, **Executor**,
+  **Op**, and **Extension pack** are the core product objects.
+- Protocol properties are named **P1–P16**; they are the product-level
+  invariants, not implementation phases.
+- The core is platform-neutral: vendor/tool/device bindings belong in params,
+  host handlers, extension packs, or examples.
+
+## Product status
+
+The first public release is **v1.0.0**. The runtime covers the P1–P16 protocol
+properties, including parameter admission and vocabulary, fleet-scale planning,
+collection and host probes, fleet operations (health, progress, compensation,
+self-update), and the signed vocabulary supplement.

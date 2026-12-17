@@ -1,0 +1,19 @@
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  # Default set (errcheck, govet, ineffassign, staticcheck, unused) plus a
+  # few high-signal extras. gofmt and go vet are enforced separately in CI.
+  enable:
+    - bodyclose
+    - copyloopvar
+    - durationcheck
+    - misspell
+  exclusions:
+    rules:
+      - linters: [errcheck]
+        # Deferred Close on response bodies / rows / files is intentional and
+        # bounded by request scope; reporting it adds noise, not safety.
+        source: "defer .+\\.Close\\(\\)"

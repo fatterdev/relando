@@ -1,0 +1,11 @@
+{
+  "format": "manifest",
+  "id": "exec.statement_batch",
+  "rev": 1,
+  "stopOnError": true,
+  "statements": [
+    { "op": "verify_digest" },
+    { "op": "emit_evidence" }
+  ],
+  "params": {}
+}

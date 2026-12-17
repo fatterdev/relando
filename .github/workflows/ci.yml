@@ -1,0 +1,152 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  go:
+    name: Go test, vet, fmt, contract codegen
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: relando
+          POSTGRES_PASSWORD: relando_ci_password
+          POSTGRES_DB: relando
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U relando -d relando"
+          --health-interval=3s
+          --health-timeout=3s
+          --health-retries=15
+      minio:
+        # MinIO no longer publishes OSS images publicly (Docker Hub repo
+        # removed; Quay/GHCR moved to the commercial AIStor line and deny
+        # anonymous pulls). Bitnami's frozen legacy archive keeps the OSS
+        # server available for CI — pinned for determinism, no custom command
+        # (the Bitnami entrypoint rejects one; defaults serve the S3 API on
+        # port 9000).
+        image: bitnamilegacy/minio:2025.7.23-debian-12-r5
+        env:
+          MINIO_ROOT_USER: minioadmin
+          MINIO_ROOT_PASSWORD: minioadmin_ci_password
+        ports:
+          - 9000:9000
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          # go.mod pins the module Go version (currently 1.27).
+          go-version-file: go.mod
+          cache: true
+
+      - name: Apply DB migrations & wait for MinIO
+        env:
+          PGPASSWORD: relando_ci_password
+        run: |
+          for f in server/engine/migrations/*.sql; do
+            psql -h 127.0.0.1 -U relando -d relando -v ON_ERROR_STOP=1 -f "$f"
+          done
+          # The artifact bucket is created lazily by blob.Connect (MakeBucket)
+          # inside the integration tests; just wait until MinIO is live so a
+          # broken service fails this step loudly instead of skipping tests.
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:9000/minio/health/live >/dev/null 2>&1 && break
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:9000/minio/health/live >/dev/null
+          echo "minio ready"
+
+      - name: Test (unit + Postgres/MinIO integration)
+        env:
+          DATABASE_URL: postgres://relando:relando_ci_password@127.0.0.1:5432/relando?sslmode=disable
+          S3_ENDPOINT: 127.0.0.1:9000
+          S3_ACCESS_KEY: minioadmin
+          S3_SECRET_KEY: minioadmin_ci_password
+          S3_BUCKET: relando-artifacts
+          S3_USE_SSL: "false"
+        run: go test -race -count=1 ./...
+
+      # The checked-in parameter reference is generated from the embedded floor;
+      # a generator/diff check fails fast on drift (TestParameterReference also
+      # covers it in the suite above).
+      - name: Parameter reference drift
+        run: |
+          go run ./pkg/paramcatalog/cmd/genparamdocs -out "$RUNNER_TEMP/parameter-reference.md"
+          diff -u docs/parameter-reference.md "$RUNNER_TEMP/parameter-reference.md"
+
+      - name: Vet
+        run: go vet ./...
+
+      # Vulnerability scan of the dependency graph (stdlib + modules).
+      - name: Govulncheck
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
+          govulncheck ./...
+
+      # Curated static analysis set (see .golangci.yml); gofmt and vet run above.
+      # golangci-lint v2.15+ is required for Go 1.27 export data.
+      - name: Lint (golangci-lint)
+        run: |
+          go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
+          golangci-lint run
+
+      # Files are checked out with LF on runners, so gofmt is authoritative here.
+      - name: Format
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "gofmt needed on:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      # Output under bin/ so the Agent binary name does not collide with the
+      # existing agent/ package directory (go build ./agent/cmd/agent → ./agent).
+      - name: Build Engine
+        run: |
+          mkdir -p bin
+          go build -o bin/engine ./server/engine/cmd/engine
+
+      - name: Build Agent
+        run: go build -o bin/agent ./agent/cmd/agent
+
+      # Contract must generate cleanly with the pinned oapi-codegen version;
+      # the Engine hand-binds routes, so no generated Go server is committed.
+      - name: OpenAPI contract codegen check
+        run: |
+          go install github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@v2.8.0
+          oapi-codegen -generate types -package api \
+            -o "$RUNNER_TEMP/openapi.gen.go" contracts/openapi-v0.yaml
+
+  portal:
+    name: Portal typecheck and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server/portal
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/portal/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      # Portal consumes contract-generated types; they must stay in sync.
+      - name: Contract types drift
+        run: |
+          npm run gen:api
+          git diff --exit-code src/lib/api.gen.ts
+
+      # npm run build = tsc --noEmit && vite build.
+      - name: Typecheck and build
+        run: npm run build

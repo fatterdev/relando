@@ -1,0 +1,488 @@
+# Relando public release workflow.
+#
+# Runs only on v* tag pushes and manual dispatch. Pull requests never trigger
+# it, so fork PRs cannot reach the SignPath credentials or the release secrets
+# (GitHub also never exposes repository secrets to fork workflows). Signing
+# requires manual approval in SignPath; the Windows job waits for the Approver.
+#
+# Pipeline: test -> Linux Engine/Agent | Windows PEs -> SignPath (manual
+# approval) -> Authenticode verification -> SHA-256 manifest -> Ed25519
+# self-update signature -> GitHub Release. A manual dispatch with dry_run=true
+# (the default) stops after the signed artifacts are verified and never
+# publishes. Publishing from a branch dispatch is refused; only a tag can
+# publish.
+#
+# Repository configuration (see docs/public/release.md and CODE_SIGNING.md):
+#   secrets.SIGNPATH_API_TOKEN                 SignPath REST API token (submitter)
+#   secrets.SELFUPDATE_ED25519_PRIVATE_KEY     base64 Ed25519 seed for relando.agent/v1
+#   vars.SIGNPATH_ORGANIZATION_ID              SignPath organization id (GUID)
+#   vars.SIGNPATH_PROJECT_SLUG                 SignPath project slug
+#   vars.SIGNPATH_SIGNING_POLICY_SLUG          SignPath signing policy slug (manual approval)
+#   vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG  SignPath artifact configuration slug
+#   vars.SELFUPDATE_ED25519_KEY_ID             optional key id override
+#                                              (default: ed25519:<sha256(public key)>)
+#
+# The SignPath artifact configuration must declare a `version` parameter (used
+# by the ProductVersion metadata restriction) and a ZIP root with the three
+# PE files:
+#   <zip-file>
+#     <pe-file path="relando-agent.exe">...
+#     <pe-file path="relando-handler-host.exe">...
+#     <pe-file path="relando-agent-updater.exe">...
+#   </zip-file>
+# No SignPath identifier is committed here; the values are repository variables.
+
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version x.y.z for a dry run (defaults to the tag, or 0.0.0 on a branch)."
+        required: false
+        type: string
+      dry_run:
+        description: "Build and submit to SignPath, but do not publish the GitHub Release."
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+# Serialize runs for the same ref: a re-run waits instead of racing a publish.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  meta:
+    name: Resolve version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      is_tag: ${{ steps.version.outputs.is_tag }}
+      publish: ${{ steps.version.outputs.publish }}
+    steps:
+      - name: Resolve version and publish mode
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          is_tag=false
+          if [[ "$REF_TYPE" == "tag" ]]; then is_tag=true; fi
+
+          version="${INPUT_VERSION:-}"
+          version="${version#v}"
+          if [[ "$is_tag" == "true" ]]; then
+            tag_version="${REF_NAME#v}"
+            if [[ -n "$version" && "$version" != "$tag_version" ]]; then
+              echo "::error::input version '$version' does not match tag '$REF_NAME'"
+              exit 1
+            fi
+            version="$tag_version"
+          fi
+          if [[ -z "$version" ]]; then version="0.0.0"; fi
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::invalid release version '$version' (want x.y.z)"
+            exit 1
+          fi
+
+          dry_run=false
+          if [[ "$EVENT_NAME" == "workflow_dispatch" && "$INPUT_DRY_RUN" == "true" ]]; then
+            dry_run=true
+          fi
+          if [[ "$is_tag" == "false" && "$dry_run" == "false" ]]; then
+            echo "::error::publishing requires a v* tag; a branch dispatch is dry-run only"
+            exit 1
+          fi
+
+          publish=false
+          if [[ "$is_tag" == "true" && "$dry_run" == "false" ]]; then publish=true; fi
+
+          tag="v${version}"
+          if [[ "$is_tag" == "true" ]]; then tag="$REF_NAME"; fi
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "is_tag=$is_tag" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          echo "release $tag: version=$version publish=$publish"
+
+  linux:
+    name: Linux Engine and Agent
+    needs: meta
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Test
+        # Includes the release signer tests under ./scripts/... .
+        run: go test -count=1 ./pkg/... ./server/... ./agent/... ./scripts/...
+
+      - name: Build Linux binaries
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          mkdir -p dist/linux
+          CGO_ENABLED=0 go build -trimpath \
+            -o dist/linux/engine-linux-amd64 ./server/engine/cmd/engine
+          CGO_ENABLED=0 go build -trimpath \
+            -ldflags "-X github.com/fatterdev/relando/agent/internal/health.Version=${VERSION}" \
+            -o dist/linux/agent-linux-amd64 ./agent/cmd/agent
+
+      - name: Write Linux SHA-256 checksums
+        run: |
+          cd dist/linux
+          sha256sum engine-linux-amd64 agent-linux-amd64 > SHA256SUMS-linux.txt
+          cat SHA256SUMS-linux.txt
+
+      - name: Upload Linux release assets
+        uses: actions/upload-artifact@v7
+        with:
+          name: relando-linux-binaries
+          path: dist/linux/*
+          if-no-files-found: error
+          retention-days: 7
+
+  windows:
+    name: Windows PEs, SignPath and Ed25519
+    needs: [meta, linux]
+    runs-on: windows-latest
+    # Build + SignPath manual approval (60 min wait) + verification.
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      # The SignPath action reads the uploaded unsigned artifact through the
+      # GitHub API with the workflow token.
+      actions: read
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      VERSION: ${{ needs.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Fail fast when the public repository is not configured yet. The names
+      # are the placeholders documented at the top of this file; values are
+      # never printed.
+      - name: Check the release configuration
+        env:
+          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          SIGNPATH_PROJECT_SLUG: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          SIGNPATH_SIGNING_POLICY_SLUG: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          SIGNPATH_ARTIFACT_CONFIGURATION_SLUG: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          SELFUPDATE_ED25519_PRIVATE_KEY: ${{ secrets.SELFUPDATE_ED25519_PRIVATE_KEY }}
+        run: |
+          $names = @(
+            'SIGNPATH_API_TOKEN',
+            'SIGNPATH_ORGANIZATION_ID',
+            'SIGNPATH_PROJECT_SLUG',
+            'SIGNPATH_SIGNING_POLICY_SLUG',
+            'SIGNPATH_ARTIFACT_CONFIGURATION_SLUG',
+            'SELFUPDATE_ED25519_PRIVATE_KEY'
+          )
+          $missing = @($names | Where-Object {
+            [string]::IsNullOrWhiteSpace([System.Environment]::GetEnvironmentVariable($_))
+          })
+          if ($missing.Count -gt 0) {
+            throw "missing repository configuration: $($missing -join ', ') (see the workflow header)"
+          }
+          Write-Host 'release configuration present'
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      # P1 VERSIONINFO gate. build-agent-release.ps1 also generates the
+      # resources on Windows (and removes them after the build); this explicit
+      # step fails early if the generator or the shared template is broken.
+      - name: Generate Windows VERSIONINFO resources
+        run: ./scripts/gen-winres.ps1 -Version "$env:VERSION"
+
+      # Builds relando-agent.exe, relando-handler-host.exe and
+      # relando-agent-updater.exe unsigned, with VERSIONINFO and the release
+      # version in agent/internal/health.Version. The script also writes the
+      # unsigned manifest used by the next step.
+      - name: Build unsigned Windows PEs
+        run: ./scripts/build-agent-release.ps1 -Version "$env:VERSION" -SkipSign -OutDir dist/unsigned
+
+      # Fail before the SignPath round-trip if the build did not produce the
+      # three PEs with the P1 metadata (ProductName=Relando, release version).
+      - name: Check the unsigned PE metadata
+        run: |
+          $manifestPath = 'dist/unsigned/relando-agent-release.json'
+          if (-not (Test-Path -LiteralPath $manifestPath)) {
+            throw "missing unsigned manifest: $manifestPath"
+          }
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+          if ($manifest.version -ne $env:VERSION) {
+            throw "manifest version '$($manifest.version)', want '$env:VERSION'"
+          }
+          $expected = @('relando-agent.exe', 'relando-handler-host.exe', 'relando-agent-updater.exe')
+          $names = @($manifest.files | ForEach-Object { $_.name })
+          foreach ($name in $expected) {
+            if ($names -notcontains $name) { throw "unsigned manifest is missing $name" }
+          }
+          foreach ($file in $manifest.files) {
+            if ($file.productName -ne 'Relando') {
+              throw "$($file.name) ProductName is '$($file.productName)', want 'Relando'"
+            }
+            if ($file.productVersion -notlike "$env:VERSION*") {
+              throw "$($file.name) ProductVersion is '$($file.productVersion)', want '$env:VERSION'"
+            }
+            if ($file.fileVersion -notlike "$env:VERSION*") {
+              throw "$($file.name) FileVersion is '$($file.fileVersion)', want '$env:VERSION'"
+            }
+          }
+          $manifest.files | Format-Table name, productName, productVersion, fileVersion
+
+      - name: Zip the unsigned Windows artifacts
+        run: |
+          $zip = Join-Path 'dist' "signpath-unsigned-$env:VERSION.zip"
+          Compress-Archive -Path @(
+            'dist/unsigned/relando-agent.exe',
+            'dist/unsigned/relando-handler-host.exe',
+            'dist/unsigned/relando-agent-updater.exe'
+          ) -DestinationPath $zip -Force
+          Get-FileHash -Algorithm SHA256 -LiteralPath $zip | Format-List
+
+      # SignPath consumes a GitHub workflow artifact. `archive: false` keeps our
+      # ZIP byte-exact, so the SignPath artifact configuration root is a single
+      # <zip-file> with the three PE files (no nested GitHub ZIP). With
+      # `archive: false`, upload-artifact ignores `name` and uses the uploaded
+      # file's basename, so the artifact is signpath-unsigned-<version>.zip and
+      # the publish job's relando-* pattern never downloads the unsigned ZIP.
+      - name: Upload the unsigned ZIP for SignPath
+        id: upload-unsigned
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/signpath-unsigned-${{ needs.meta.outputs.version }}.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
+
+      # Manual approval happens in SignPath. The action submits the request,
+      # waits for the Approver, then downloads the signed ZIP. Re-running the
+      # workflow creates a new request; if the SignPath pipeline policy sets
+      # disallow_reruns, start a fresh dispatch instead of re-running jobs.
+      - name: Submit the signing request (manual approval in SignPath)
+        id: signpath
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          skip-decompress: true
+          output-artifact-directory: dist/signed
+          # Must match the parameter declared by the SignPath artifact
+          # configuration for the ProductVersion metadata restriction.
+          parameters: |
+            version: "${{ needs.meta.outputs.version }}"
+
+      - name: Extract the signed PEs
+        run: |
+          $signed = 'dist/signed'
+          $flat = 'dist/signed-flat'
+          if (-not (Test-Path -LiteralPath $signed)) {
+            throw "SignPath output directory $signed is missing"
+          }
+          New-Item -ItemType Directory -Force -Path $flat | Out-Null
+          $zips = @(Get-ChildItem -Path $signed -Filter '*.zip' -Recurse -File -ErrorAction SilentlyContinue)
+          if ($zips.Count -gt 0) {
+            foreach ($zip in $zips) {
+              Expand-Archive -LiteralPath $zip.FullName -DestinationPath $flat -Force
+            }
+          } else {
+            Copy-Item -Path (Join-Path $signed '*') -Destination $flat -Recurse -Force
+          }
+          $expected = @('relando-agent.exe', 'relando-handler-host.exe', 'relando-agent-updater.exe')
+          foreach ($name in $expected) {
+            $found = Get-ChildItem -Path $flat -Filter $name -Recurse -File | Select-Object -First 1
+            if (-not $found) { throw "signed artifact is missing $name" }
+            if ($found.DirectoryName -ne (Resolve-Path $flat).Path) {
+              Copy-Item -LiteralPath $found.FullName -Destination (Join-Path $flat $name) -Force
+            }
+          }
+          Get-ChildItem -Path $flat | Format-Table Name, Length
+
+      # Plan P4: signtool verify /pa /all /v on every signed PE, and the
+      # publisher must be SignPath Foundation (D5).
+      - name: Verify Authenticode
+        run: |
+          $signtool = $null
+          $cmd = Get-Command signtool.exe -ErrorAction SilentlyContinue
+          if ($cmd) { $signtool = $cmd.Source }
+          if (-not $signtool) {
+            $kits = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+            $signtool = Get-ChildItem -Path $kits -Filter 'signtool.exe' -Recurse -ErrorAction SilentlyContinue |
+              Where-Object { $_.FullName -match '\\x64\\' } |
+              Sort-Object FullName -Descending |
+              Select-Object -First 1 -ExpandProperty FullName
+          }
+          if (-not $signtool) { throw 'signtool.exe not found on the runner' }
+          Write-Host "using $signtool"
+
+          $expected = @('relando-agent.exe', 'relando-handler-host.exe', 'relando-agent-updater.exe')
+          foreach ($name in $expected) {
+            $path = Join-Path 'dist/signed-flat' $name
+            & $signtool verify /pa /all /v $path
+            if ($LASTEXITCODE -ne 0) { throw "signtool verify failed for $name" }
+            $sig = Get-AuthenticodeSignature -FilePath $path
+            if ($sig.Status -ne 'Valid') {
+              throw "$name Authenticode status is '$($sig.Status)', want 'Valid'"
+            }
+            if ($sig.SignerCertificate.Subject -notmatch 'SignPath Foundation') {
+              throw "$name publisher is '$($sig.SignerCertificate.Subject)', want SignPath Foundation"
+            }
+          }
+
+      # The manifest must describe the exact signed bytes, so it is written
+      # after SignPath returns them. release-manifest.ps1 recomputes SHA-256
+      # and Authenticode and fails closed on unsigned/mismatched metadata.
+      - name: Write the signed SHA-256 release manifest
+        run: ./scripts/release-manifest.ps1 -Dir dist/signed-flat -Version "$env:VERSION" -RequireSigned
+
+      # Ed25519 trust layer over the signed Agent bytes (relando.agent/v1).
+      # The seed goes to a short-lived file with an owner-only ACL instead of
+      # the process argument list; the file is removed even on failure.
+      - name: Sign the Agent content hash (Ed25519 relando.agent/v1)
+        env:
+          ED25519_PRIVATE_KEY: ${{ secrets.SELFUPDATE_ED25519_PRIVATE_KEY }}
+          ED25519_KEY_ID: ${{ vars.SELFUPDATE_ED25519_KEY_ID }}
+        run: |
+          if (-not $env:ED25519_PRIVATE_KEY) {
+            throw 'SELFUPDATE_ED25519_PRIVATE_KEY is not configured'
+          }
+          $out = Join-Path 'dist' "relando-agent-$env:VERSION.sig.json"
+          $keyFile = Join-Path $env:RUNNER_TEMP ("relando-ed25519-" + [guid]::NewGuid().ToString('N') + '.key')
+          try {
+            # Create the file first and restrict it before writing the seed:
+            # the empty file carries no secret while the ACL is applied.
+            [System.IO.File]::WriteAllText($keyFile, '', (New-Object System.Text.UTF8Encoding($false)))
+            $acl = New-Object System.Security.AccessControl.FileSecurity
+            $acl.SetAccessRuleProtection($true, $false)
+            $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+            $rule = New-Object System.Security.AccessControl.FileSystemAccessRule($identity, 'FullControl', 'Allow')
+            $acl.AddAccessRule($rule)
+            Set-Acl -LiteralPath $keyFile -AclObject $acl
+            [System.IO.File]::WriteAllText($keyFile, $env:ED25519_PRIVATE_KEY.Trim() + "`n", (New-Object System.Text.UTF8Encoding($false)))
+
+            $arguments = @(
+              'run', './scripts/selfupdate-sign',
+              '-binary', (Join-Path 'dist/signed-flat' 'relando-agent.exe'),
+              '-version', $env:VERSION,
+              '-key-file', $keyFile,
+              '-out', $out
+            )
+            if ($env:ED25519_KEY_ID) {
+              $arguments += @('-key-id', $env:ED25519_KEY_ID)
+            }
+            & go @arguments
+            if ($LASTEXITCODE -ne 0) { throw "selfupdate-sign failed (exit $LASTEXITCODE)" }
+            if (-not (Test-Path -LiteralPath $out)) { throw "selfupdate-sign did not write $out" }
+            Get-Content -LiteralPath $out
+          } finally {
+            Remove-Item -LiteralPath $keyFile -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Stage the signed release assets
+        run: |
+          New-Item -ItemType Directory -Force -Path 'dist/release' | Out-Null
+          Copy-Item -LiteralPath 'dist/signed-flat/relando-agent.exe' -Destination 'dist/release/'
+          Copy-Item -LiteralPath 'dist/signed-flat/relando-handler-host.exe' -Destination 'dist/release/'
+          Copy-Item -LiteralPath 'dist/signed-flat/relando-agent-updater.exe' -Destination 'dist/release/'
+          Copy-Item -LiteralPath 'dist/signed-flat/relando-agent-release.json' -Destination 'dist/release/'
+          Copy-Item -LiteralPath (Join-Path 'dist' "relando-agent-$env:VERSION.sig.json") -Destination 'dist/release/'
+          Get-ChildItem -Path 'dist/release' | Format-Table Name, Length
+
+      - name: Upload the signed release assets
+        uses: actions/upload-artifact@v7
+        with:
+          name: relando-windows-signed
+          path: dist/release/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish GitHub Release
+    needs: [meta, linux, windows]
+    # Tag pushes publish; a manual dispatch publishes only with dry_run=false
+    # on a tag. A branch dispatch never reaches this job.
+    if: needs.meta.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      # actions/download-artifact normally uses the runtime token; keep an
+      # explicit read permission for the artifact service.
+      actions: read
+    steps:
+      - name: Download release assets
+        uses: actions/download-artifact@v8
+        with:
+          pattern: relando-*
+          merge-multiple: true
+          path: dist
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.meta.outputs.tag }}
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          assets=(
+            "dist/engine-linux-amd64"
+            "dist/agent-linux-amd64"
+            "dist/SHA256SUMS-linux.txt"
+            "dist/relando-agent.exe"
+            "dist/relando-handler-host.exe"
+            "dist/relando-agent-updater.exe"
+            "dist/relando-agent-release.json"
+            "dist/relando-agent-${VERSION}.sig.json"
+          )
+          for asset in "${assets[@]}"; do
+            if [[ ! -f "$asset" ]]; then
+              echo "::error::missing release asset: $asset"
+              exit 1
+            fi
+          done
+
+          # Re-run safe: update an existing release instead of failing.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "release $TAG already exists; updating its assets"
+          else
+            gh release create "$TAG" \
+              --verify-tag \
+              --title "Relando $TAG" \
+              --generate-notes
+          fi
+          gh release upload "$TAG" "${assets[@]}" --clobber
+          gh release view "$TAG" --json url,assets --jq '.url, (.assets[].name)'

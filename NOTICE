@@ -1,0 +1,31 @@
+Relando
+Copyright 2026 fatterdev
+https://github.com/fatterdev/relando
+
+Relando is a desired-state update protocol and control plane: a rule-based
+catalog of desires ("express.laws"), per-host install plans ("obtain_plan"),
+and live fleet reporting and control. The product comprises the normative
+protocol specification (docs/), a Go Engine, a Go Agent, and a React Portal
+(server/portal).
+
+This product is licensed under the Apache License, Version 2.0 (the
+"License"); you may not use it except in compliance with the License. You
+may obtain a copy of the License at:
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+In accordance with Section 4(d) of the Apache License, Version 2.0, any
+redistribution of this product must carry and preserve the attribution
+notices contained in this NOTICE file. Per Section 6 of the License, no
+trademark rights are granted: the "Relando" name, logo, and wordmark may
+not be used except as required to describe the product or in attributive
+fair use.
+
+This product includes third-party software, each under its own license:
+
+  * Go modules (go.mod): github.com/google/uuid, github.com/jackc/pgx/v5,
+    github.com/minio/minio-go/v7, github.com/tetratelabs/wazero,
+    modernc.org/sqlite, and their transitive dependencies.
+  * Portal npm packages (server/portal/package.json): React, React Router,
+    Vite, TypeScript, openapi-typescript, and their transitive
+    dependencies.

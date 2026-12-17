@@ -1,0 +1,56 @@
+{
+  "capturedFrom": "R=1 golden fixture (TestGoldenR1Parity); recaptured 2026-12-16 for the SR4 v2 floor (2525e271... -> 51e5bb6f...). planDigest and collectionDigest are version-independent and unchanged. The golden probe pack provides no executor contract, so the release lock carries no parameters/executors and golden-partial's supplyLockDigest does not move; the other hosts' supplyLockDigest was previously left empty (unasserted) and is now pinned. probePlanDigest moved for golden-collecting because the probe request pins the v2 contract digest. Captured with GOLDEN_KEEP=1 against a clean migrated database.",
+  "releaseId": "11111111-1111-4111-8111-111111111111",
+  "hosts": {
+    "golden-aligned": {
+      "plan": [],
+      "planDigest": "",
+      "campaign": [],
+      "ineligible": [],
+      "collectionState": "ready",
+      "collectionDigest": "sha256:67714d5198925d2897caedc1786cf878eb27fc3a917b901238a76b5daa858d0a",
+      "supplyLockDigest": "sha256:8b893f6bf162c89a669d2288c354e24def0ff63f6eac89ac7b07c4ead05ad381",
+      "probePlanDigest": ""
+    },
+    "golden-partial": {
+      "plan": ["golden.partial.step"],
+      "planDigest": "92d8861ac7a57348ae29476eb7aaca3f325bb56d93d99be6478ee6cfc6ea314f",
+      "campaign": ["golden.partial.step", "golden.blocked.step", "golden.collecting.step"],
+      "ineligible": [],
+      "collectionState": "ready",
+      "collectionDigest": "sha256:e1d0919c7557930797098146394c0e64186ff6a9388c7fe95c1f81f1c6ae4dc6",
+      "supplyLockDigest": "sha256:4d1f88841dc8d3bd1b5143788e0daf9457025a55bbec57f56b312577e57d0744",
+      "probePlanDigest": ""
+    },
+    "golden-blocked": {
+      "plan": [],
+      "planDigest": "",
+      "campaign": [],
+      "ineligible": ["golden.blocked.step|requires not satisfied"],
+      "collectionState": "ready",
+      "collectionDigest": "sha256:8f68364ffe43d30243bca41c922d37d95e4e510f2aa16f9dc7bd6f983d2373ea",
+      "supplyLockDigest": "sha256:e85c816d010333c1223a7216b4f6a267c65750b256ace29bb18dfbdc62977a05",
+      "probePlanDigest": ""
+    },
+    "golden-collecting": {
+      "plan": [],
+      "planDigest": "",
+      "campaign": [],
+      "ineligible": [],
+      "collectionState": "collecting",
+      "collectionDigest": "sha256:21e5baa27b589fc8d13a4498e9b268fe29197960b4fb6cc8b2f54ea5da3fc39b",
+      "supplyLockDigest": "sha256:bfd57de8317ffa84411b15343bcac1ca77cf0ba4a0dcd0edb7a6b556a0d0710c",
+      "probePlanDigest": "sha256:29627b427aefa752a8bcf10c1be3adfff4342244fcba2ea54458f2cdd7d879b9"
+    },
+    "golden-missing": {
+      "plan": [],
+      "planDigest": "",
+      "campaign": [],
+      "ineligible": [],
+      "collectionState": "ready",
+      "collectionDigest": "sha256:ade0604cae79157dbb33c7013b7dc3c97f8ce21aad3efd740503dc32b238505a",
+      "supplyLockDigest": "sha256:e0b03eec41498567b8cd368ad6c346904e73e4f22b7df96ff116fe41cde31ba1",
+      "probePlanDigest": ""
+    }
+  }
+}

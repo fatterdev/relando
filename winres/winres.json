@@ -1,0 +1,24 @@
+{
+  "RT_VERSION": {
+    "#1": {
+      "0000": {
+        "fixed": {
+          "file_version": "{{VERSION}}",
+          "product_version": "{{VERSION}}"
+        },
+        "info": {
+          "0409": {
+            "CompanyName": "Relando",
+            "FileDescription": "{{FILE_DESCRIPTION}}",
+            "FileVersion": "{{VERSION}}",
+            "InternalName": "{{INTERNAL_NAME}}",
+            "LegalCopyright": "Apache-2.0",
+            "OriginalFilename": "{{ORIGINAL_FILENAME}}",
+            "ProductName": "Relando",
+            "ProductVersion": "{{VERSION}}"
+          }
+        }
+      }
+    }
+  }
+}
