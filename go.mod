@@ -1,10 +1,8 @@
 module github.com/fatterdev/relando
 
-go 1.27.0
-
-// Stdlib security fixes (GO-2026-6617, GO-2026-6613, GO-2026-6809, …)
-// require Go 1.27.3+; the toolchain directive auto-upgrades older installs.
-toolchain go1.27.3
+// Stdlib security fixes (GO-2026-7038, GO-2026-6859, GO-2026-6617,
+// GO-2026-6613, GO-2026-6809) require Go 1.27.5+.
+go 1.27.5
 
 require (
 	github.com/go-sql-driver/mysql v1.10.1
