@@ -233,7 +233,7 @@ func TestSettleFleetCacheWaitsForRebuild(t *testing.T) {
 			recomputes.Add(1)
 			_, _ = io.WriteString(w, `{"plan":[],"ineligible":[],"supplyLockDigest":null,"vocabularyVersion":"v1"}`)
 		case "/metrics":
-			fmt.Fprintf(w, "relando_engine_fleet_cache_recomputes_total %d\n", recomputes.Load())
+			_, _ = fmt.Fprintf(w, "relando_engine_fleet_cache_recomputes_total %d\n", recomputes.Load())
 		default:
 			http.NotFound(w, r)
 		}

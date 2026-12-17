@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -135,7 +136,7 @@ func placeholders(start, count int) string {
 			b.WriteByte(',')
 		}
 		b.WriteByte('$')
-		b.WriteString(fmt.Sprintf("%d", start+i))
+		b.WriteString(strconv.Itoa(start + i))
 	}
 	return b.String()
 }
