@@ -100,7 +100,7 @@ release; HSM/KMS custody is a later hardening step.
   when a paid SignPath subscription is configured (repository secret
   `SIGNPATH_API_TOKEN`, variables `SIGNPATH_ORGANIZATION_ID`,
   `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY_SLUG`,
-  `SIGNPATH_ARTIFACT_CONFIGURATION_SLUG`, and optional
+  `SIGNPATH_ARTIFACT_CONFIGURATION_SLUG`, and the required
   `SIGNPATH_EXPECTED_PUBLISHER`). Manual approval happens in SignPath and the
   workflow verifies the Authenticode signature and publisher subject.
 - **Reserved: `azure` and `certum`.** The inputs exist for the post-v1
@@ -130,15 +130,20 @@ attestation and buildx SBOM/SLSA provenance, and publishes
 compose uses digests only and never `latest`.
 
 ```bash
-cosign verify ghcr.io/fatterdev/relando-engine@sha256:...
-cosign verify-attestation --type spdxjson ghcr.io/fatterdev/relando-engine@sha256:...
+IDENTITY='^https://github\.com/fatterdev/relando/\.github/workflows/release\.yml@refs/tags/v.*$'
+ISSUER=https://token.actions.githubusercontent.com
+cosign verify --certificate-identity-regexp "$IDENTITY" --certificate-oidc-issuer "$ISSUER" \
+  ghcr.io/fatterdev/relando-engine@sha256:...
+cosign verify-attestation --type spdxjson --certificate-identity-regexp "$IDENTITY" \
+  --certificate-oidc-issuer "$ISSUER" ghcr.io/fatterdev/relando-engine@sha256:...
 ```
 
 Pin the identity flags shown in [verify.md](verify.md).
 
 The supported container deployment is `deploy/compose/docker-compose.yml` with
 `.env.example` and the `quickstart.sh`/`quickstart.ps1` helpers: it requires
-explicit secrets and OIDC configuration and does not ship lab defaults. The
+explicit secrets and does not ship lab defaults; OIDC is optional. Behind a TLS
+terminator set `ENGINE_PUBLIC_URL` and `ENGINE_SESSION_COOKIE_SECURE=true`. The
 release compose asset is the digest-pinned equivalent for reproducible
 deployments.
 
@@ -209,7 +214,7 @@ release manifest is written:
 printf '%s' "$SELFUPDATE_ED25519_PRIVATE_KEY" > "$RUNNER_TEMP/self-update.key"
 chmod 600 "$RUNNER_TEMP/self-update.key"
 go run ./scripts/selfupdate-sign \
-  -binary "dist/relando-agent.exe" \
+  -binary dist/release/relando-agent.exe \
   -version "$VERSION" \
   -key-file "$RUNNER_TEMP/self-update.key" \
   -out "dist/relando-agent-$VERSION.sig.json"

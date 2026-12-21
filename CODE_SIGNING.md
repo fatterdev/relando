@@ -93,13 +93,13 @@ self-update signature before it replaces itself.
   the migration is transparent to Agents.
 - **Distribution:** the public half is distributed as `self-update-trust.json`
   (key id → base64 public key) and configured on hosts as `AGENT_PACK_TRUST`
-  (and `ENGINE_PACK_TRUST` on the Server). The public keys belong under
-  `trust/` in this repository; the maintainer must publish the actual keys
-  there before the first release (they are an owner action and are not
-  committed yet). The same trust store covers packs, vocabulary
-  documents, and self-update payloads. Without a store the Agent refuses
-  self-update; pack signatures are enforced whenever the store is configured, so
-  production hosts always set it.
+  (and `ENGINE_PACK_TRUST` on the Server). One store can hold several key ids;
+  the release key verifies the self-update, and a pack key is needed to verify
+  packs signed by a different key. The public keys belong under `trust/` in this
+  repository; the maintainer must publish the actual keys there before the first
+  release (they are an owner action and are not committed yet). Without a store
+  the Agent refuses self-update; pack signatures are enforced whenever the store
+  is configured, so production hosts always set it.
 - **Lab keys** are separate and are never added to a production trust store.
 
 Signing runs after the Authenticode step (when present) and after the release

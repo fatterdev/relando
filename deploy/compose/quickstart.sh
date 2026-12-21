@@ -15,10 +15,12 @@ if [ ! -f .env ]; then
   umask 077
   secret() { openssl rand -hex 24; }
   minio_password="$(secret)"
+  postgres_password="$(secret)"
   {
     echo "POSTGRES_USER=relando"
-    echo "POSTGRES_PASSWORD=$(secret)"
+    echo "POSTGRES_PASSWORD=$postgres_password"
     echo "POSTGRES_DB=relando"
+    echo "DATABASE_URL=postgres://relando:$postgres_password@postgres:5432/relando?sslmode=disable"
     echo "MINIO_ROOT_USER=relando"
     echo "MINIO_ROOT_PASSWORD=$minio_password"
     echo "S3_ENDPOINT=http://minio:9000"
@@ -29,6 +31,8 @@ if [ ! -f .env ]; then
     echo "ENGINE_API_KEY=$(secret)"
     echo "ENGINE_TICKET_SECRET=$(secret)"
     echo "ENGINE_SESSION_COOKIE_SECURE=false"
+    echo "ENGINE_PUBLIC_URL="
+    echo "ENGINE_OIDC_REDIRECT_URL="
     echo "ENGINE_OIDC_ISSUER="
     echo "ENGINE_OIDC_CLIENT_ID="
     echo "ENGINE_OIDC_CLIENT_SECRET="

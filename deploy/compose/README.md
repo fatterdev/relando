@@ -21,14 +21,15 @@ include `docker-compose.release.yml`, which pins both images by immutable
 
 ## Production notes
 
-- Terminate TLS in front of the Portal and set
+- Terminate TLS in front of the Portal, set `ENGINE_PUBLIC_URL=https://...`
+  (and/or `ENGINE_OIDC_REDIRECT_URL`) and
   `ENGINE_SESSION_COOKIE_SECURE=true`.
 - Replace the local PostgreSQL/MinIO services with managed services by setting
   `DATABASE_URL` and `S3_*` in `.env`; the Engine uses the same configuration.
 - Keep the S3 bucket private. The Engine serves artifacts through authenticated
   endpoints by default.
-- `ENGINE_API_KEY` is required for machine/API access. Configure OIDC as well if
-  the Portal should use an identity provider.
+- `ENGINE_API_KEY` is required for machine/API access. OIDC is optional;
+  configure it as well if the Portal should use an identity provider.
 - The Engine image also carries the SQL migrations and the `db-migrate` entry
   point; the compose `db-migrate` service applies them once before the Engine
   starts.
@@ -36,9 +37,14 @@ include `docker-compose.release.yml`, which pins both images by immutable
 ## Verify the images
 
 ```bash
-cosign verify ghcr.io/fatterdev/relando-engine@sha256:...
-cosign verify ghcr.io/fatterdev/relando-portal@sha256:...
-cosign verify-attestation --type spdxjson ghcr.io/fatterdev/relando-engine@sha256:...
+IDENTITY='^https://github\.com/fatterdev/relando/\.github/workflows/release\.yml@refs/tags/v.*$'
+ISSUER=https://token.actions.githubusercontent.com
+cosign verify --certificate-identity-regexp "$IDENTITY" --certificate-oidc-issuer "$ISSUER" \
+  ghcr.io/fatterdev/relando-engine@sha256:...
+cosign verify --certificate-identity-regexp "$IDENTITY" --certificate-oidc-issuer "$ISSUER" \
+  ghcr.io/fatterdev/relando-portal@sha256:...
+cosign verify-attestation --type spdxjson --certificate-identity-regexp "$IDENTITY" \
+  --certificate-oidc-issuer "$ISSUER" ghcr.io/fatterdev/relando-engine@sha256:...
 ```
 
 The certificate identity is the public release workflow

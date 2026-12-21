@@ -69,5 +69,9 @@ self-update.key
 *.self-update.key
 .release-keys/
 
+# Generated packaging outputs (templates are tracked)
+packaging/winget/manifests/
+packaging/scoop/relando-agent.json
+
 .keepalive.pid
 .wrangler/

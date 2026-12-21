@@ -3,7 +3,7 @@
 # The runtime image ships the Engine migrations and the PostgreSQL client so the
 # public compose stack can run a one-shot `db-migrate` service from the same
 # digest-pinned image. The Engine itself runs as a non-root user.
-FROM golang:1.27-alpine AS build
+FROM golang:1.27.5-alpine AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 COPY pkg ./pkg

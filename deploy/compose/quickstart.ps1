@@ -19,10 +19,12 @@ function New-Secret {
 
 if (-not (Test-Path -LiteralPath '.env')) {
     $minioPassword = New-Secret
+    $postgresPassword = New-Secret
     $lines = @(
         'POSTGRES_USER=relando'
-        "POSTGRES_PASSWORD=$(New-Secret)"
+        "POSTGRES_PASSWORD=$postgresPassword"
         'POSTGRES_DB=relando'
+        "DATABASE_URL=postgres://relando:$postgresPassword@postgres:5432/relando?sslmode=disable"
         'MINIO_ROOT_USER=relando'
         "MINIO_ROOT_PASSWORD=$minioPassword"
         'S3_ENDPOINT=http://minio:9000'
@@ -33,6 +35,8 @@ if (-not (Test-Path -LiteralPath '.env')) {
         "ENGINE_API_KEY=$(New-Secret)"
         "ENGINE_TICKET_SECRET=$(New-Secret)"
         'ENGINE_SESSION_COOKIE_SECURE=false'
+        'ENGINE_PUBLIC_URL='
+        'ENGINE_OIDC_REDIRECT_URL='
         'ENGINE_OIDC_ISSUER='
         'ENGINE_OIDC_CLIENT_ID='
         'ENGINE_OIDC_CLIENT_SECRET='

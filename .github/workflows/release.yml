@@ -200,6 +200,7 @@ jobs:
     runs-on: windows-latest
     # Build + optional SignPath manual approval (60 min wait) + verification.
     timeout-minutes: 120
+    environment: signing
     permissions:
       contents: read
       # The SignPath action reads the uploaded unsigned artifact through the
@@ -226,6 +227,7 @@ jobs:
           SIGNPATH_PROJECT_SLUG: ${{ vars.SIGNPATH_PROJECT_SLUG }}
           SIGNPATH_SIGNING_POLICY_SLUG: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
           SIGNPATH_ARTIFACT_CONFIGURATION_SLUG: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          SIGNPATH_EXPECTED_PUBLISHER: ${{ vars.SIGNPATH_EXPECTED_PUBLISHER }}
           SELFUPDATE_ED25519_PRIVATE_KEY: ${{ secrets.SELFUPDATE_ED25519_PRIVATE_KEY }}
         run: |
           $names = @('SELFUPDATE_ED25519_PRIVATE_KEY')
@@ -235,7 +237,8 @@ jobs:
               'SIGNPATH_ORGANIZATION_ID',
               'SIGNPATH_PROJECT_SLUG',
               'SIGNPATH_SIGNING_POLICY_SLUG',
-              'SIGNPATH_ARTIFACT_CONFIGURATION_SLUG'
+              'SIGNPATH_ARTIFACT_CONFIGURATION_SLUG',
+              'SIGNPATH_EXPECTED_PUBLISHER'
             )
           }
           $missing = @($names | Where-Object {
@@ -396,7 +399,7 @@ jobs:
 
           $expectedPublisher = $env:EXPECTED_PUBLISHER
           if ([string]::IsNullOrWhiteSpace($expectedPublisher)) {
-            $expectedPublisher = 'SignPath Foundation'
+            throw 'SIGNPATH_EXPECTED_PUBLISHER is required with signing: signpath'
           }
           $expected = @('relando-agent.exe', 'relando-handler-host.exe', 'relando-agent-updater.exe')
           foreach ($name in $expected) {
@@ -523,6 +526,7 @@ jobs:
     name: Container images
     needs: meta
     runs-on: ubuntu-latest
+    environment: signing
     permissions:
       contents: read
       packages: write
@@ -553,7 +557,7 @@ jobs:
           file: server/engine/Dockerfile
           platforms: linux/amd64,linux/arm64
           push: ${{ needs.meta.outputs.publish == 'true' }}
-          tags: ghcr.io/fatterdev/relando-engine:${{ needs.meta.outputs.version }}
+          tags: ghcr.io/fatterdev/relando-engine:${{ needs.meta.outputs.tag }}
           labels: |
             org.opencontainers.image.source=https://github.com/fatterdev/relando
             org.opencontainers.image.url=https://relando.fatter.dev
@@ -576,7 +580,7 @@ jobs:
           file: server/portal/Dockerfile
           platforms: linux/amd64,linux/arm64
           push: ${{ needs.meta.outputs.publish == 'true' }}
-          tags: ghcr.io/fatterdev/relando-portal:${{ needs.meta.outputs.version }}
+          tags: ghcr.io/fatterdev/relando-portal:${{ needs.meta.outputs.tag }}
           labels: |
             org.opencontainers.image.source=https://github.com/fatterdev/relando
             org.opencontainers.image.url=https://relando.fatter.dev
@@ -654,7 +658,7 @@ jobs:
 
   finalize:
     name: Checksums, attestations and cosign blobs
-    needs: [meta, linux, windows]
+    needs: [meta, linux, windows, containers]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -662,11 +666,23 @@ jobs:
       attestations: write
       actions: read
     steps:
-      - name: Download release assets
+      - name: Download Linux release assets
         uses: actions/download-artifact@v8
         with:
-          pattern: relando-*
-          merge-multiple: true
+          name: relando-linux-binaries
+          path: dist
+
+      - name: Download Windows release assets
+        uses: actions/download-artifact@v8
+        with:
+          name: relando-windows-release
+          path: dist
+
+      - name: Download container metadata
+        if: needs.meta.outputs.publish == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: relando-containers
           path: dist
 
       - name: Write the release SHA-256 manifest
@@ -713,7 +729,7 @@ jobs:
 
       - name: Verify the release blobs
         run: |
-          identity="^https://github.com/${GITHUB_REPOSITORY}/.github/workflows/release.yml@(refs/tags/v.*|refs/heads/.*)$"
+          identity="^https://github\.com/${GITHUB_REPOSITORY}/\.github/workflows/release\.yml@(refs/tags/v.*|refs/heads/.*)$"
           for f in dist/*; do
             [ -f "$f" ] || continue
             case "$f" in
@@ -750,8 +766,7 @@ jobs:
       - name: Download release assets
         uses: actions/download-artifact@v8
         with:
-          pattern: relando-*
-          merge-multiple: true
+          name: relando-finalized
           path: dist
 
       - name: Publish the release

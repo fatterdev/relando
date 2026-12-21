@@ -187,7 +187,9 @@ go run ./scripts/selfupdate-sign -verify `
 `AGENT_PACK_TRUST` format: an object mapping key id to base64 Ed25519 public
 key. Use the release trust store built from the public keys published under
 `trust/` in the repository (see section 8) or the `AGENT_PACK_TRUST` configured
-on your host. The command checks that `contentHash` matches the binary, that
+on your host. One JSON document may contain several key ids; for the Agent
+self-update it only needs the release key, while pack verification needs the
+pack key as well. The command checks that `contentHash` matches the binary, that
 `version` matches, that `keyId` is trusted, and that the Ed25519 signature
 verifies; any mismatch fails closed. The Agent performs the same check against
 `AGENT_PACK_TRUST` before it stops its service.
@@ -255,7 +257,7 @@ Linux:
 ```bash
 PACK_BUNDLE="./pack.zip"
 PACK_SIGNATURE="./pack.signature.json"
-TRUST_STORE="./self-update-trust.json"
+TRUST_STORE="./trust-store.json"
 ./agent-linux-amd64 pack verify \
   -bundle "$PACK_BUNDLE" \
   -signature "$PACK_SIGNATURE" \
@@ -267,7 +269,7 @@ Windows:
 ```powershell
 $packBundle = '.\pack.zip'
 $packSignature = '.\pack.signature.json'
-$trustStore = '.\self-update-trust.json'
+$trustStore = '.\trust-store.json'
 .\relando-agent.exe pack verify -bundle $packBundle -signature $packSignature -trust $trustStore
 ```
 
@@ -286,10 +288,12 @@ pack <id>@<rev> verified: keyId=... contentHash=...
 ## 8. Trust keys (`trust/`) — owner action
 
 Relando's Ed25519 trust store is a JSON object mapping key id to base64 public
-key. The same store covers extension packs (`relando.ext/v1`), vocabulary
-documents (`relando.vocabulary/v1`), and self-update signatures
-(`relando.agent/v1`); the Agent reads it from `AGENT_PACK_TRUST` and the Server
-from `ENGINE_PACK_TRUST`.
+key. One store can hold several key ids; the same store can cover extension
+packs (`relando.ext/v1`), vocabulary documents (`relando.vocabulary/v1`), and
+self-update signatures (`relando.agent/v1`). The Agent reads it from
+`AGENT_PACK_TRUST` and the Server from `ENGINE_PACK_TRUST`. A store that only
+contains the release key can verify the Agent self-update but not a pack signed
+by a different pack key.
 
 The public keys belong under `trust/` in this repository (see
 [trust/README.md](../../trust/README.md)). The expected files are:
@@ -299,9 +303,11 @@ The public keys belong under `trust/` in this repository (see
 - `trust/vocabulary-ed25519.pub` — vocabulary document key.
 
 Each file is either a base64 Ed25519 public key or a JSON trust store in the
-`AGENT_PACK_TRUST` format. The commands above expect the JSON trust-store form
-(as produced by `scripts/selfupdate-sign -keygen`); if a published file is a
-bare base64 public key, wrap it in the trust-store object with its key id
+`AGENT_PACK_TRUST` format. One trust-store JSON can hold several key ids; the
+Agent and the Server read the combined store from `AGENT_PACK_TRUST` /
+`ENGINE_PACK_TRUST`. The commands above expect the JSON trust-store form (as
+produced by `scripts/selfupdate-sign -keygen`); if a published file is a bare
+base64 public key, wrap it in the trust-store object with its key id
 (`ed25519:<sha256(public key)>`) or use the host's `AGENT_PACK_TRUST` JSON.
 Only public keys belong in `trust/`; private seeds stay offline or in the
 repository secret (`SELFUPDATE_ED25519_PRIVATE_KEY`).

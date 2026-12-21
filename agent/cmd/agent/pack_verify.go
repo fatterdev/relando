@@ -29,11 +29,14 @@ func verifyPack(args []string) error {
 	fs := flag.NewFlagSet("pack verify", flag.ContinueOnError)
 	bundlePath := fs.String("bundle", "", "pack bundle ZIP")
 	signaturePath := fs.String("signature", "", "signature JSON (packsig.Signature)")
-	trustPath := fs.String("trust", "", "trust store JSON (key id -> base64 public key)")
+	trustPath := fs.String("trust", "", "trust store JSON file or inline JSON (key id -> base64 public key)")
 	wantID := fs.String("id", "", "expected pack id (optional; defaults to the manifest id)")
 	wantRev := fs.Int("rev", 0, "expected pack rev (optional; defaults to the manifest rev)")
 	if err := fs.Parse(args); err != nil {
 		return err
+	}
+	if fs.NArg() != 0 {
+		return fmt.Errorf("unexpected arguments: %s", strings.Join(fs.Args(), " "))
 	}
 	if strings.TrimSpace(*bundlePath) == "" {
 		return fmt.Errorf("-bundle is required")
@@ -43,6 +46,9 @@ func verifyPack(args []string) error {
 	}
 	if strings.TrimSpace(*trustPath) == "" {
 		return fmt.Errorf("-trust is required (fail-closed)")
+	}
+	if *wantRev < 0 {
+		return fmt.Errorf("-rev must be >= 0")
 	}
 
 	bundleBytes, err := os.ReadFile(*bundlePath)
@@ -63,9 +69,12 @@ func verifyPack(args []string) error {
 		return fmt.Errorf("decode signature: %w", err)
 	}
 
-	trustBytes, err := os.ReadFile(*trustPath)
+	trustRaw := strings.TrimSpace(*trustPath)
+	trustBytes, err := os.ReadFile(trustRaw)
 	if err != nil {
-		return fmt.Errorf("read trust store: %w", err)
+		// Not a readable file: accept inline JSON, matching the
+		// selfupdate-sign/-trust convention.
+		trustBytes = []byte(trustRaw)
 	}
 	trust, err := packsig.ParseTrust(string(trustBytes))
 	if err != nil {
