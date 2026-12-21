@@ -3,8 +3,8 @@
 Status: source ready; the live sandbox is enabled after the private
 deployment wiring (Neon, Render, Cloudflare Worker) and the smoke steps.
 
-The Go service for the planned free-tier live demo at
-<https://relando.fatter.dev/demo>. It drives a real Engine with a deterministic
+The Go service for the planned free-tier live demo
+(`relando.fatter.dev/demo`). It drives a real Engine with a deterministic
 simulated fleet. It is not an Agent: it uses the same machine endpoints the real
 Agent uses (`/state`, `/observations`, `/due`, job transitions) and the operator
 endpoints the Portal uses (`/fleet/confirm`, catalog, releases).

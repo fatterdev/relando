@@ -3,8 +3,9 @@
 Status: source ready; the live sandbox is enabled after the private deployment
 wiring (Neon, Render, Cloudflare Worker) and the smoke steps.
 
-React + TypeScript + Vite UI for <https://relando.fatter.dev/demo>, plus the
-Cloudflare Worker and Durable Object that own the exclusive session lease.
+React + TypeScript + Vite UI for the planned live demo
+(`relando.fatter.dev/demo`), plus the Cloudflare Worker and Durable Object that
+own the exclusive session lease.
 
 ## Layout
 
