@@ -146,7 +146,7 @@ func (c *Client) do(method, path string, in, out any, operator, retry bool) erro
 	// operator call instead of failing the cycle.
 	if res.StatusCode == http.StatusUnauthorized && operator && retry {
 		_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 2048))
-		res.Body.Close()
+		_ = res.Body.Close()
 		if err := c.Login(context.Background(), "admin"); err != nil {
 			return err
 		}
