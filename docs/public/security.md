@@ -8,17 +8,25 @@ boundaries between those and the assets that cross them.
 
 | Layer | Mechanism | Verified by |
 |---|---|---|
-| Windows binaries | Authenticode via SignPath Foundation | Windows / `signtool` |
+| Windows binaries | SHA-256 checksum, GitHub artifact attestation, cosign blob bundle; Agent self-update Ed25519 signature for `relando-agent.exe`; Authenticode when a code-signing provider is configured (`signing: none` is the v1 default, recorded as `NotSigned`) | `sha256sum`/`Get-FileHash`, `gh attestation verify`, `cosign verify-blob`, `selfupdate-sign -verify`; `signtool` when signed |
+| Release blobs | SHA-256 (`SHA256SUMS`), GitHub artifact attestation, Sigstore cosign keyless blob bundle | `sha256sum -c`, `gh attestation verify`, `cosign verify-blob` |
+| Container images | Sigstore cosign keyless signature (GitHub OIDC), SBOM and provenance attestations, digest-pinned deployment | `cosign verify`, `cosign verify-attestation` |
 | Artifacts | SHA-256 content address; bytes never change for a revision (P4) | Engine + Agent |
-| Extension packs | Ed25519 detached signature over the canonical bundle hash | Engine at publish, Agent at execution |
+| Extension packs | Ed25519 detached signature over the canonical bundle hash | Engine at publish, Agent at execution, `relando-agent pack verify` |
 | Vocabulary documents | Ed25519 signature over the canonical document digest | Agent before use |
 | Self-update payload | Ed25519 signature over the staged binary hash | Agent before stopping the service |
 | Operator actions | OIDC session or lab key, role matrix, audit | Engine |
 | Agent identity | Per-host machine key bound to the host | Engine |
 
-Authenticode is an OS-level publisher identity; the Ed25519 layers are Relando's
-own supply-chain trust. They are independent: an Authenticode-signed Agent still
-verifies pack and self-update signatures.
+v1 Windows PEs ship unsigned by default (`signing: none`); the release manifest
+records `signed: false` and `authenticode: NotSigned`. They are covered by
+SHA-256, the Ed25519 self-update signature, GitHub artifact attestations, and
+cosign blob bundles. Sigstore, Ed25519, and attestations do not remove Windows
+SmartScreen or antivirus warnings. Authenticode is an OS-level publisher
+identity when configured; the Ed25519 layers are Relando's own supply-chain
+trust. They are independent: an Authenticode-signed Agent still verifies pack
+and self-update signatures. See [verify.md](verify.md) for verification
+commands and the `trust/` public-key owner action.
 
 ## Signature domains
 

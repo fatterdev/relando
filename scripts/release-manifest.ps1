@@ -5,11 +5,13 @@
 # (FileVersion/ProductVersion/ProductName/FileDescription/OriginalFilename).
 #
 # The manifest must describe the exact bytes that are published, so it is
-# written after signing:
+# written after the signing step (or over the unsigned release bytes when the
+# v1 `signing: none` policy is selected):
 #   - scripts/build-agent-release.ps1 calls it after the local/manual
 #     Authenticode step;
 #   - the release workflow calls it again after SignPath returns the signed
-#     artifacts (with -RequireSigned), because signing changes the bytes.
+#     artifacts (with -RequireSigned), or over dist/release for unsigned v1
+#     releases (the manifest records authenticode: NotSigned).
 #
 # Usage:
 #   powershell -File scripts/release-manifest.ps1 -Dir dist/agent -Version 1.0.0

@@ -175,4 +175,5 @@ plan/confirm/report loop before wiring a real delivery.
 - [Vocabulary and admission](vocabulary.md) — parameters, providers, signed
   revisions.
 - [Security](security.md) — trust layers and handler isolation.
-- [Release and verification](release.md) — signed artifacts and self-update.
+- [Release and verification](release.md) — release assets, signing modes, and self-update.
+- [Verify a release](verify.md) — checksums, attestations, cosign, Ed25519, packs.

@@ -16,9 +16,12 @@ contributors; internal development plans are not published here.
    revisions, per-parameter fence, signed runtime supplement.
 5. [Security](security.md) — trust model, signatures, high-risk grants,
    secrets, audit.
-6. [Release and verification](release.md) — artifacts, Authenticode, Ed25519,
-   checksums, upgrade/rollback.
-7. [Quick start](quickstart.md) — build and run the Engine, Portal, and Agent
+6. [Release and verification](release.md) — release assets, signing modes,
+   Windows ZIP, Ed25519, checksums, containers, upgrade/rollback.
+7. [Verify a release](verify.md) — copy-paste verification: SHA-256,
+   Authenticode when signed, GitHub attestations, cosign bundles and images,
+   Ed25519 self-update, extension packs, trust keys.
+8. [Quick start](quickstart.md) — build and run the Engine, Portal, and Agent
    from source.
 
 ## Conventions

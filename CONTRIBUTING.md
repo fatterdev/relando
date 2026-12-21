@@ -77,9 +77,11 @@ customer data, or internal URLs in a pull request.
 
 ## Code signing
 
-Official Windows releases are signed through SignPath Foundation. The policy,
-roles, and verification steps are in [CODE_SIGNING.md](CODE_SIGNING.md).
-Contributions do not need a signing key; the maintainer signs releases.
+Official releases follow [CODE_SIGNING.md](CODE_SIGNING.md): v1 Windows
+binaries ship unsigned by default with SHA-256, Ed25519 self-update signatures,
+GitHub artifact attestations, and cosign bundles; Authenticode is used when a
+code-signing provider is configured. Contributions do not need a signing key;
+the maintainer signs releases.
 
 ## License
 
