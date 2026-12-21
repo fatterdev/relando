@@ -5,6 +5,22 @@ This is a development/lab setup, not a production topology. "Lab mode" here
 means OIDC is not configured and the shared `ENGINE_API_KEY` is used; production
 deployments should configure OIDC, TLS, and per-host keys.
 
+## Run the released containers
+
+For the supported v1 deployment, use the public compose stack instead of the
+source build below:
+
+```bash
+./deploy/compose/quickstart.sh
+# Portal: http://localhost:8080
+```
+
+It generates `.env` with random secrets, starts PostgreSQL, MinIO, the migration
+job, the Engine and the Portal, and waits for health. The release assets include
+a digest-pinned `docker-compose.release.yml`. See
+[deploy/compose/README.md](../../deploy/compose/README.md) and
+[verify.md](verify.md) for image verification.
+
 ## Prerequisites
 
 - **Go 1.27.3+** (the `toolchain` directive in `go.mod` upgrades older
