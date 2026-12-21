@@ -6,4 +6,3 @@ deploy
 docs
 scripts
 server/portal
-server/engine/migrations

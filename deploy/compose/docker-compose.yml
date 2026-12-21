@@ -1,0 +1,117 @@
+# Relando public compose stack.
+#
+# Supported deployment for v1: Engine + Portal + PostgreSQL + S3-compatible
+# storage. The images are pinned by version tag here; release assets carry a
+# rendered copy pinned by immutable digests. There are no lab defaults: every
+# secret below is required and the quickstart generates random values.
+#
+# For production, terminate TLS in front of the Portal and set
+# ENGINE_SESSION_COOKIE_SECURE=true. External PostgreSQL/S3 can be used by
+# overriding DATABASE_URL/S3_* in .env; the local postgres/minio services are
+# for the quickstart.
+name: relando
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  minio:
+    # MinIO no longer publishes OSS images publicly; Bitnami's frozen legacy
+    # archive keeps the OSS server available for the quickstart. Pin the image
+    # and use external S3 for production.
+    image: bitnamilegacy/minio:2025.7.23-debian-12-r5
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER in .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in .env}
+      MINIO_DEFAULT_BUCKETS: ${S3_BUCKET:?set S3_BUCKET in .env}
+    volumes:
+      - miniodata:/bitnami/minio/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/minio/health/live || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  db-migrate:
+    image: ${ENGINE_IMAGE:-ghcr.io/fatterdev/relando-engine:v1.0.0}
+    entrypoint: ["/usr/local/bin/relando-migrate"]
+    restart: "no"
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  engine:
+    image: ${ENGINE_IMAGE:-ghcr.io/fatterdev/relando-engine:v1.0.0}
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
+      S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in .env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env}
+      S3_BUCKET: ${S3_BUCKET:?set S3_BUCKET in .env}
+      S3_USE_SSL: ${S3_USE_SSL:-false}
+      ENGINE_ADDR: ":8080"
+      ENGINE_API_KEY: ${ENGINE_API_KEY:?set ENGINE_API_KEY in .env}
+      ENGINE_TICKET_SECRET: ${ENGINE_TICKET_SECRET:?set ENGINE_TICKET_SECRET in .env}
+      ENGINE_SESSION_COOKIE_SECURE: ${ENGINE_SESSION_COOKIE_SECURE:-false}
+      ENGINE_METRICS_PUBLIC: ${ENGINE_METRICS_PUBLIC:-0}
+      ENGINE_PUBLIC_URL: ${ENGINE_PUBLIC_URL:-}
+      ENGINE_OIDC_ISSUER: ${ENGINE_OIDC_ISSUER:-}
+      ENGINE_OIDC_CLIENT_ID: ${ENGINE_OIDC_CLIENT_ID:-}
+      ENGINE_OIDC_CLIENT_SECRET: ${ENGINE_OIDC_CLIENT_SECRET:-}
+      ENGINE_OIDC_DISCOVERY_URL: ${ENGINE_OIDC_DISCOVERY_URL:-}
+      ENGINE_OIDC_AUTH_URL: ${ENGINE_OIDC_AUTH_URL:-}
+      ENGINE_OIDC_TOKEN_URL: ${ENGINE_OIDC_TOKEN_URL:-}
+      ENGINE_OIDC_JWKS_URL: ${ENGINE_OIDC_JWKS_URL:-}
+      ENGINE_OIDC_REDIRECT_URL: ${ENGINE_OIDC_REDIRECT_URL:-}
+    depends_on:
+      db-migrate:
+        condition: service_completed_successfully
+      minio:
+        condition: service_healthy
+    expose:
+      - "8080"
+
+  portal:
+    image: ${PORTAL_IMAGE:-ghcr.io/fatterdev/relando-portal:v1.0.0}
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+      - /var/run
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      - "${PORTAL_PORT:-8080}:8080"
+    depends_on:
+      engine:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  miniodata:

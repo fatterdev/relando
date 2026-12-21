@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+PackageIdentifier: Relando.RelandoAgent
+PackageVersion: __VERSION__
+PackageLocale: en-US
+Publisher: Relando
+PublisherUrl: https://relando.fatter.dev
+PublisherSupportUrl: https://github.com/fatterdev/relando/issues
+PackageName: Relando Agent
+PackageUrl: https://github.com/fatterdev/relando
+License: Apache-2.0
+LicenseUrl: https://github.com/fatterdev/relando/blob/main/LICENSE
+ShortDescription: Desired-state update Agent for Windows hosts.
+Description: >-
+  The Relando Agent observes the host, obtains a desired-state plan from the
+  Engine, applies the steps locally with fail-closed verification and reports
+  back. This package installs the Agent, handler host and updater binaries; the
+  Windows service registration is an explicit operator step.
+Tags:
+  - desired-state
+  - fleet
+  - update
+ManifestType: defaultLocale
+ManifestVersion: 1.10.0

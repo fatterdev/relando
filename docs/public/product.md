@@ -96,7 +96,11 @@ The Portal is a first-class operational surface, not an afterthought:
 - Content-addressed artifacts; immutable entry revisions (P4).
 - Ed25519 pack signatures, signed vocabulary revisions, and a signed two-phase
   self-update, all using the same host trust store.
-- Authenticode for Windows binaries (SignPath Foundation).
+- Release integrity: SHA-256 checksums, GitHub artifact attestations, and
+  Sigstore cosign bundles for release files; cosign keyless signatures with
+  SBOM and provenance attestations for container images. Windows binaries are
+  Authenticode-signed when a code-signing provider is configured; v1 releases
+  ship unsigned by default. See [verify.md](verify.md).
 - Default-deny Agent capabilities; high-risk grants require an explicit owner
   sign-off for the exact pack/rev/host scope.
 - Fail-closed predicates, provider admission, probe kinds, and vocabulary

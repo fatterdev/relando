@@ -24,8 +24,11 @@
 # agent/internal/health.Version, which the health heartbeat and /version
 # report.
 #
-# Production releases must NOT use -SkipSign: Authenticode (or the platform
-# equivalent) is required for the Agent and the child binary.
+# Production releases must use the policy selected in the release workflow:
+# the v1 policy is unsigned (`signing: none`) with SHA-256, the Ed25519
+# self-update signature and GitHub artifact attestations. When an Authenticode
+# provider is configured, the release workflow signs the PE files and passes
+# -RequireSigned to the manifest step instead.
 
 param(
     [string]$Version = "0.0.0-dev",
@@ -144,5 +147,5 @@ if ($OnWindows) {
 
 Write-Host "release directory: $Out"
 if ($SkipSign) {
-    Write-Warning "unsigned lab build; production release requires Authenticode signing"
+    Write-Warning "unsigned build; allowed for the v1 signing: none policy (SHA-256 + Ed25519 + attestations); Authenticode is used when a provider is configured"
 }

@@ -1,0 +1,27 @@
+{
+  "version": "__VERSION__",
+  "description": "Desired-state update Agent for Windows hosts.",
+  "homepage": "https://relando.fatter.dev",
+  "license": "Apache-2.0",
+  "architecture": {
+    "64bit": {
+      "url": "__URL__",
+      "hash": "__SHA256__"
+    }
+  },
+  "bin": [
+    "relando-agent.exe",
+    "relando-handler-host.exe",
+    "relando-agent-updater.exe"
+  ],
+  "checkver": {
+    "github": "https://github.com/fatterdev/relando"
+  },
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://github.com/fatterdev/relando/releases/download/v$version/relando-agent-windows-amd64-$version.zip"
+      }
+    }
+  }
+}

@@ -57,8 +57,8 @@
       </div>
       <div>
         <h2>Supply-chain trust</h2>
-        <p>Packs, vocabulary documents and the Agent self-update are Ed25519-signed with the same trust store. Windows binaries are Authenticode-signed when a certificate is available.</p>
-        <p class="note">Supply-chain trust: Ed25519 signatures for packs, vocabulary and self-update; Authenticode for Windows binaries when a certificate is available.</p>
+        <p>Packs, vocabulary documents and the Agent self-update are Ed25519-signed with the same trust store. Windows binaries are Authenticode-signed only when a code-signing certificate is configured; v1 releases ship unsigned with SHA-256 checksums, GitHub artifact attestations and Sigstore cosign bundles. Container images are cosign-signed with SBOM and provenance attestations.</p>
+        <p class="note">Supply-chain trust: Ed25519 signatures for packs, vocabulary and self-update; SHA-256, GitHub attestations and cosign bundles for release files and containers; Authenticode for Windows binaries when configured.</p>
       </div>
     </section>
   </main>

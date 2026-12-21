@@ -41,6 +41,12 @@ import (
 func main() {
 	log.SetFlags(log.LstdFlags | log.Lmsgprefix)
 	log.SetPrefix("relando-agent: ")
+	// pack verify is a standalone, read-only verification command: it must not
+	// require a full Agent configuration (no Engine URL, host id or database).
+	if len(os.Args) > 2 && os.Args[1] == "pack" && os.Args[2] == "verify" {
+		runPackVerify(os.Args[3:])
+		return
+	}
 	cfg, err := config.Load()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
