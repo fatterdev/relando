@@ -73,5 +73,7 @@ self-update.key
 packaging/winget/manifests/
 packaging/scoop/relando-agent.json
 
+site-deploy/
 .keepalive.pid
 .wrangler/
+deploy/demo/.demo-service-secret

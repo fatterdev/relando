@@ -1,0 +1,6 @@
+# Copy to .dev.vars for local `wrangler dev`.
+# The same value must be configured on the Render service.
+DEMO_SERVICE_SECRET=change-me-demo-service
+SESSION_SECRET=change-me-session-signing
+# Point local development at the demo service.
+DEMO_SERVICE_URL=http://127.0.0.1:18092

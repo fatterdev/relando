@@ -1,0 +1,21 @@
+{
+  "name": "relando-demo-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "vars": {
+    // Change to the Render service URL after the first deploy.
+    "DEMO_SERVICE_URL": "https://relando-demo.onrender.com",
+    "ALLOWED_ORIGINS": "https://relando.fatter.dev,https://www.relando.fatter.dev,http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "DEMO_LEASE", "class_name": "DemoLease" }]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["DemoLease"] }
+  ],
+  "routes": [
+    { "pattern": "demo-api.relando.fatter.dev", "custom_domain": true }
+  ]
+}

@@ -21,6 +21,13 @@ a digest-pinned `docker-compose.release.yml`. See
 [deploy/compose/README.md](../../deploy/compose/README.md) and
 [verify.md](verify.md) for image verification.
 
+## Demo source
+
+The public demo source is in [server/demo](../../server/demo/README.md) (Go
+service) and [site/demo](../../site/demo/README.md) (React UI + Cloudflare
+Worker/Durable Object). The live free-tier sandbox is enabled after the private
+deployment wiring and smoke steps; the source and CI build are public.
+
 ## Prerequisites
 
 - **Go 1.27.3+** (the `toolchain` directive in `go.mod` upgrades older

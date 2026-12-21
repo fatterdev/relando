@@ -5,6 +5,14 @@ describes the protocol, the Server (Engine + Portal), the Agent, the operational
 surfaces, and the security model. It is written for operators, integrators, and
 contributors; internal development plans are not published here.
 
+## Demo
+
+The public demo source is in [server/demo](../../server/demo/README.md) (Go
+service) and [site/demo](../../site/demo/README.md) (React UI + Cloudflare
+Worker/Durable Object). The free-tier live sandbox is enabled after the private
+deployment wiring (Neon, Render, Cloudflare Worker) and the smoke steps; the
+source and the CI build are public, the deployment configuration is not.
+
 ## Reading order
 
 1. [Product overview](product.md) — what Relando is and why it exists.
