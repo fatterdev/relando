@@ -150,3 +150,25 @@ jobs:
       # npm run build = tsc --noEmit && vite build.
       - name: Typecheck and build
         run: npm run build
+
+  site:
+    name: Demo site and Worker build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            site/demo/package-lock.json
+            site/demo/worker/package-lock.json
+
+      - name: Demo UI typecheck and build
+        working-directory: site/demo
+        run: npm ci && npm run build
+
+      - name: Demo Worker typecheck
+        working-directory: site/demo/worker
+        run: npm ci && npm run check
