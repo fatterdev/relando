@@ -713,7 +713,9 @@ function ConfirmPanel(props: {
             </button>
             <button className="button primary" onClick={onConfirm}>
               Confirm {preview?.confirmable?.length ?? wave.length}{" "}
-              {preview?.confirmable?.length === 1 ? "host" : "hosts"}
+              {(preview?.confirmable?.length ?? wave.length) === 1
+                ? "host"
+                : "hosts"}
             </button>
           </div>
         </>
