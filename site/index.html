@@ -13,6 +13,7 @@
     <a class="wordmark" href="/">relando</a>
     <nav>
       <a href="https://github.com/fatterdev/relando/tree/main/docs/public">Docs</a>
+      <a href="/demo/">Demo</a>
       <a href="https://marketplace.relando.fatter.dev">Marketplace</a>
       <a href="https://github.com/fatterdev/relando">GitHub</a>
     </nav>
@@ -25,10 +26,12 @@
       <p class="lede">A desired-state update protocol and fleet control plane for heterogeneous hosts.</p>
       <p class="body">Catalog entries and releases become per-host plans. Agents observe, obtain a plan, execute it locally with fail-closed verification, and report back. The Portal shows fleet state, diagnosis, collection, and operator control.</p>
       <div class="actions">
-        <a class="button primary" href="https://github.com/fatterdev/relando/tree/main/docs/public">Read the docs</a>
+        <a class="button primary" href="/demo/">Open the live demo</a>
+        <a class="button" href="https://github.com/fatterdev/relando/tree/main/docs/public">Read the docs</a>
         <a class="button" href="https://github.com/fatterdev/relando/releases">Releases</a>
         <a class="button" href="https://marketplace.relando.fatter.dev">Marketplace</a>
       </div>
+      <p class="note">Live sandbox · real Engine · simulated fleet · free-tier reset per session.</p>
     </section>
 
     <section class="grid">
@@ -42,7 +45,7 @@
       </article>
       <article class="card">
         <h2>Local execution</h2>
-        <p>The Agent owns its SQLite journal, verifies artifacts and signatures locally, and never applies a plan the Engine did not produce.</p>
+        <p>The Agent owns its SQLite journal, verifies the artifact digest locally, and never applies a plan the Engine did not produce.</p>
       </article>
     </section>
 
@@ -53,19 +56,24 @@
           <li><strong>Engine</strong> — catalog, releases, plans, supply locks, admission, audit, fleet API.</li>
           <li><strong>Portal</strong> — fleet reporting and control, Diagnosis, Publish, Gallery, Ops, Settings.</li>
           <li><strong>Agent</strong> — observe, plan, confirm, execute, report; local state in SQLite.</li>
-          <li><strong>Extension packs</strong> — executors, ops, handlers and probes, content-addressed and signed.</li>
+          <li><strong>Extension packs</strong> — executors, ops, handlers and probes; the core stays small and extendable.</li>
         </ul>
       </div>
       <div>
-        <h2>Supply-chain trust</h2>
-        <p>Packs, vocabulary documents and the Agent self-update are Ed25519-signed with the same trust store. Windows binaries are Authenticode-signed only when a code-signing certificate is configured; v1 releases ship unsigned with SHA-256 checksums, GitHub artifact attestations and Sigstore cosign bundles. Container images are cosign-signed with SBOM and provenance attestations.</p>
-        <p class="note">Supply-chain trust: Ed25519 signatures for packs, vocabulary and self-update; SHA-256, GitHub attestations and cosign bundles for release files and containers; Authenticode for Windows binaries when configured.</p>
+        <h2>How a release moves</h2>
+        <ul class="list">
+          <li><strong>Desire</strong> — a <code>CatalogEntry</code> revision and a <code>Release</code>; predicates and supply locks decide eligibility, and ineligible hosts keep the reason.</li>
+          <li><strong>Plan</strong> — the Engine resolves a deterministic per-host plan with a digest; collection probes fill missing observations before planning.</li>
+          <li><strong>Confirm</strong> — P14 binds operator approval to that digest; a changed plan is <code>plan-changed</code>, never a silent apply.</li>
+          <li><strong>Apply</strong> — the Agent pulls, verifies the artifact digest locally, applies one step at a time, and reports evidence.</li>
+          <li><strong>Report</strong> — Fleet shows canary and wave policy, diagnosis, audit, and operator control.</li>
+        </ul>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <span>Relando · <a href="https://github.com/fatterdev/relando/blob/main/LICENSE">License</a> · <a href="https://github.com/fatterdev/relando/blob/main/CODE_SIGNING.md">Code signing</a></span>
+    <span>Relando · <a href="https://github.com/fatterdev/relando/blob/main/LICENSE">License</a> · <a href="https://github.com/fatterdev/relando">GitHub</a></span>
     <span>Desire the state.</span>
   </footer>
 </body>

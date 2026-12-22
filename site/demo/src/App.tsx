@@ -407,10 +407,7 @@ function SiteFooter() {
         <a href="https://github.com/fatterdev/relando/blob/main/LICENSE">
           License
         </a>{" "}
-        ·{" "}
-        <a href="https://github.com/fatterdev/relando/blob/main/CODE_SIGNING.md">
-          Code signing
-        </a>
+        · <a href="https://github.com/fatterdev/relando">GitHub</a>
       </span>
       <span>Desire the state.</span>
     </footer>

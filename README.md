@@ -20,19 +20,16 @@ CatalogEntry + Release  ──►  Engine plan  ──►  Agent observe/verify/
 - **Deterministic plans.** The Engine and the Agent materialize the same ordered
   plan and reconcile it locally (`planDigest`); a gated plan needs one upfront
   confirmation before step 0 (P14).
-- **Local authority.** The Agent owns its SQLite journal, verifies artifacts and
-  signatures locally, and never applies a plan the Engine did not produce.
+- **Local authority.** The Agent owns its SQLite journal, verifies artifact
+  digests locally, and never applies a plan the Engine did not produce.
 - **Operational visibility.** The Portal shows fleet state, liveness, progress,
   collection, ineligible reasons, history, and self-update status.
 - **Extensible by design.** Executors and ops are first-class, content-addressed
   assets; extension packs can add ops, handlers, probes, and executor engines
   without changing the core vocabulary.
-- **Supply-chain trust.** Packs, vocabulary documents, and the Agent self-update
-  are Ed25519-signed with the same trust store; Windows binaries are
-  Authenticode-signed when a code-signing certificate is configured, and the
-  release manifest records the status. Release files also carry SHA-256
-  checksums, GitHub artifact attestations, and Sigstore cosign bundles;
-  container images are cosign-signed with SBOM/provenance attestations.
+- **Verifiable by design.** Artifacts are content-addressed and checked locally;
+  releases carry SHA-256 checksums, attestations, and Ed25519 signatures for
+  packs, vocabulary, and self-update. See [CODE_SIGNING.md](CODE_SIGNING.md).
 
 ## Actors
 
@@ -54,9 +51,9 @@ CatalogEntry + Release  ──►  Engine plan  ──►  Agent observe/verify/
 - Fleet operations: states, liveness, step progress, compensation evidence,
   release flow, batch confirm, dry-run previews.
 - Agent health heartbeat and step-level progress, separate from execution.
-- Signed two-phase Agent self-update with health probe and rollback.
+- Two-phase Agent self-update with health probe and rollback.
 - Parameter admission: contracts, provider edges, catalog revisions,
-  per-parameter vocabulary fence, and a signed runtime supplement (offline
+  per-parameter vocabulary fence, and a runtime vocabulary supplement (offline
   import supported).
 - Per-host machine keys, OIDC/lab-key Portal sessions, role matrix, audit.
 
@@ -67,10 +64,10 @@ CatalogEntry + Release  ──►  Engine plan  ──►  Agent observe/verify/
 | [Product overview](docs/public/product.md) | What Relando is and how the pieces fit |
 | [Architecture](docs/public/architecture.md) | Actors, protocol properties, plan lifecycle, entities |
 | [Operations](docs/public/operations.md) | Portal surfaces, fleet signals, diagnosis, publish, ops |
-| [Vocabulary and admission](docs/public/vocabulary.md) | Parameter contracts, catalog revisions, per-parameter fence, signed supplement |
-| [Security](docs/public/security.md) | Trust model, signatures, high-risk grants, secrets, audit |
-| [Release and verification](docs/public/release.md) | Release assets, signing modes, Windows ZIP, Ed25519, checksums, containers |
-| [Verify a release](docs/public/verify.md) | Checksums, Authenticode when signed, attestations, cosign, Ed25519, packs |
+| [Vocabulary and admission](docs/public/vocabulary.md) | Parameter contracts, catalog revisions, per-parameter fence, supplement |
+| [Security](docs/public/security.md) | Trust model, capabilities, secrets, audit |
+| [Release and verification](docs/public/release.md) | Release assets, checksums, containers, verification |
+| [Verify a release](docs/public/verify.md) | Checksums, attestations, cosign, Ed25519, packs |
 | [Quick start](docs/public/quickstart.md) | Build and run the Engine, Portal, and Agent from source |
 
 ## Quick start
@@ -88,40 +85,18 @@ AGENT_ONCE=false go run ./agent/cmd/agent   # Agent (ENGINE_URL, HOST_ID, AGENT_
 The first public release is **v1.0.0**. The runtime covers the P1–P16 protocol
 properties end to end, including parameter admission/vocabulary, fleet-scale
 planning, collection/probes, fleet operations (health, progress, compensation,
-self-update), and the signed vocabulary supplement.
+self-update), and the vocabulary supplement. Maintained by
+[@fatterdev](https://github.com/fatterdev).
 
-## Code signing policy
+## Verification and signing
 
-The Windows binaries (`relando-agent.exe`, `relando-handler-host.exe`,
-`relando-agent-updater.exe`) are Authenticode-signed when a code-signing
-provider is configured for the release. **v1 releases ship them unsigned by
-default** (`signing: none`): the release manifest records `signed: false` and
-`authenticode: NotSigned`, and the files are covered by SHA-256 checksums
-(`SHA256SUMS`), the Ed25519 self-update signature, GitHub artifact attestations,
-and Sigstore cosign bundles. Windows SmartScreen and antivirus warnings are
-expected for unsigned binaries; do not disable security controls to run a
-download. The Windows distribution is the ZIP bundle
-`relando-agent-windows-amd64-<version>.zip`.
-
-The Relando Ed25519 release key signs the Agent self-update content hash,
-extension packs, and vocabulary documents (`relando.agent/v1`,
-`relando.ext/v1`, `relando.vocabulary/v1`). The trust layers are independent.
-Container images are signed with cosign keyless and pinned by digest.
-
-The SignPath Foundation application for v1.0.0 was not approved because the
-project is still early; the project may reapply after broader adoption.
-Relando does not claim SignPath Foundation signing. See
-[CODE_SIGNING.md](CODE_SIGNING.md) and
+Release files carry SHA-256 checksums, GitHub artifact attestations, and
+Sigstore cosign bundles; the Agent self-update, packs, and vocabulary
+documents are Ed25519-signed. Windows binaries ship unsigned in v1
+(`signing: none`) unless a certificate is configured; expect SmartScreen/AV
+warnings. The full policy, the v1 signing status, and verification commands
+are in [CODE_SIGNING.md](CODE_SIGNING.md) and
 [docs/public/verify.md](docs/public/verify.md).
-
-- Author/Committer: [@fatterdev](https://github.com/fatterdev)
-- Reviewer: [@fatterdev](https://github.com/fatterdev)
-- Approver: [@fatterdev](https://github.com/fatterdev)
-
-The project is maintained by a solo maintainer for now; a second approver will
-be added when the project stabilizes. See [CODE_SIGNING.md](CODE_SIGNING.md)
-for the full policy, verification commands, and installation/removal
-instructions.
 
 ## Security
 
