@@ -285,9 +285,11 @@ export default function App() {
             <p className="eyebrow">Live demo</p>
             <h1>A release across the fleet.</h1>
             <p className="lede">
-              A SQL Server baseline on twelve hosts. You are the operator:
-              review the plan digest, confirm the canary, and follow the waves.
-              The Engine is real; the fleet is simulated.
+              A SQL Server baseline on twelve hosts. One host is still
+              collecting its engine version, and the plan waits for your P14
+              confirmation. You are the operator: review the digest, confirm
+              the canary, and follow the waves. The Engine is real; the fleet
+              is simulated.
             </p>
           </div>
           <div className="hero-meta">

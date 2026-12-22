@@ -1,8 +1,8 @@
 // Command marketplace-gen renders the public marketplace catalog from the
 // reviewed pack data. The catalog is deterministic: no timestamps, packs
-// sorted by (id, rev), capabilities sorted. A real signed pack will carry a
-// signature bundle; this first catalog marks the reference packs as unsigned
-// until the v1.0.0 release produces the signed bundles.
+// sorted by (id, rev), capabilities sorted. Signed packs carry a signature
+// bundle; the reference packs are marked reference until the release phase
+// signs them.
 package main
 
 import (

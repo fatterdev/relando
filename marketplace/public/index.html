@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Relando Marketplace — Extension packs</title>
-  <meta name="description" content="Reference executors, handlers, probes and ops for Relando. Signed bundles ship with v1.0.0.">
+  <meta name="description" content="Reference executors, handlers, probes and ops for Relando — extension packs that add capabilities, collection probes and apply engines without changing the core.">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -25,12 +25,17 @@
     <section class="hero">
       <p class="eyebrow">Extension packs</p>
       <h1>Executors, handlers, probes and ops.</h1>
-      <p class="lede">The reference packs that exercise the Relando extension runtime. Signed bundles ship with v1.0.0; the catalog verifies Ed25519 signatures when present.</p>
+      <p class="lede">The reference packs that exercise the Relando extension runtime: executors, ops, handlers and probes that add capabilities without changing the core vocabulary.</p>
       <p class="note">The Gallery is a control-plane index: packs are pinned per fleet or seat in the Portal. This site is discovery only.</p>
     </section>
 
     <section id="catalog" class="catalog" aria-live="polite">
       <p class="empty">Loading catalog…</p>
+    </section>
+
+    <section class="callout">
+      <h2>How a pack reaches a host</h2>
+      <p>Packs are pinned and enabled per fleet or seat in the Portal Gallery; Agents resolve the enabled pins lazily per step and verify the bundle before use. Read-only probes feed the collection phase before planning; executors and ops extend how a step is applied.</p>
     </section>
 
     <section class="callout">
@@ -40,14 +45,14 @@
   </main>
 
   <footer class="site-footer">
-    <span>Relando · <a href="https://github.com/fatterdev/relando/blob/main/LICENSE">License</a> · <a href="https://github.com/fatterdev/relando/blob/main/CODE_SIGNING.md">Code signing</a></span>
-    <span>Supply-chain trust: Ed25519 signatures for packs, vocabulary and self-update; SHA-256, GitHub attestations and cosign bundles for release files and containers; Authenticode for Windows binaries when configured.</span>
+    <span>Relando · <a href="https://github.com/fatterdev/relando/blob/main/LICENSE">License</a> · <a href="https://github.com/fatterdev/relando">GitHub</a></span>
+    <span>Desire the state.</span>
   </footer>
 
   <script>
     const catalog = document.getElementById('catalog');
     const riskLabel = { low: 'low risk', medium: 'medium risk', high: 'high risk' };
-    const statusLabel = { reference: 'Reference · signature pending', signed: 'Signed bundle', deprecated: 'Deprecated' };
+    const statusLabel = { reference: 'Reference pack', signed: 'Signed bundle', deprecated: 'Deprecated' };
 
     fetch('catalog.json', { cache: 'no-cache' })
       .then((response) => {

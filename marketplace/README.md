@@ -28,9 +28,14 @@ The generator fails on a missing field, an unknown risk/status, a duplicate
 ## Signed bundles
 
 The reference packs are listed with status `reference` until the v1.0.0 release
-produces the signed bundles. The catalog schema is ready for a `signature`
-field; the release phase adds Ed25519 verification against the public trust
-store before a pack is marked `signed`.
+produces the signed bundles. The catalog schema will add `publisher`, `keyId`,
+`contentHash`, `signature`, and `verified`; the generator verifies the Ed25519
+signature against the public trust store before a pack is marked `signed`.
+
+The marketplace is an index, not a signer: a listing does not make a pack
+trusted. Operators trust a publisher key explicitly in `AGENT_PACK_TRUST`;
+unknown keys fail closed. The project does not Authenticode-sign third-party
+packs (they are ZIP/WASM, not PE) and a listing is not an endorsement.
 
 High-risk capabilities (`tool_run`, `store_exec`, `net_http`, `net_tcp`) remain
 not production-enabled pending the owner sign-off.
